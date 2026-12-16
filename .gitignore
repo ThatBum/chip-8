@@ -1,4 +1,4 @@
-# Build output (tools/build.py, tools/simbuild.py)
+# Build output (tools/build.py). simbuild/ is committed on purpose.
 dist/
 __pycache__/
 out/

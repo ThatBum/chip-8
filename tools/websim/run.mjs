@@ -1,5 +1,5 @@
 // MP_WEB=<path to micropython.mjs> node run.mjs <app dir> <script.json> <outdir>
-// Runs the simulator copy (dist/CHIP-8-sim) the way the web simulator does: buttons come from
+// Runs the simulator copy (simbuild/CHIP-8) the way the web simulator does: buttons come from
 // self.get_pressed_buttons(), frames go to self.update_display(). Saves the listed frames as .raw
 // RGB565 (topng.py turns them into PNGs and a contact sheet) and the frame rate once a second.
 // script: {"press": [[fromFrame, toFrame, mask], ...], "shots": [frame, ...], "end": frame}

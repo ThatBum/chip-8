@@ -1,14 +1,14 @@
 # Web simulator stand-in
 
 The Thumby Color web simulator runs MicroPython compiled to WebAssembly, which cannot run viper or native
-code or the device `.mpy` files. `tools/simbuild.py` makes a plain Python copy for it (`dist/CHIP-8-sim/`,
-`CHIP-8-simulator.zip`), and these tools run that copy in a local build of the same thing under node.
+code or the device `.mpy` files. `tools/simbuild.py` makes a plain Python copy for it (`simbuild/CHIP-8/`,
+`simbuild/CHIP-8-simulator.zip`), and these tools run that copy in a local build of the same thing under node.
 
     tools/websim/setup.sh ~/websim                      # emsdk + TinyCircuits MicroPython engine branch, webassembly port
     python3 tools/simbuild.py
     python3 tools/websim/games.py /tmp/ws
     MP_WEB=~/websim/mp-web/ports/webassembly/build-standard/micropython.mjs \
-        node tools/websim/run.mjs dist/CHIP-8-sim /tmp/ws/game0.json /tmp/ws/out0
+        node tools/websim/run.mjs simbuild/CHIP-8 /tmp/ws/game0.json /tmp/ws/out0
     python3 tools/websim/topng.py /tmp/ws/out0          # PNGs and sheet.png; fps.json has the frame rate
 
 Button bits in the scripts are the engine's: A 1, B 2, up 4, down 8, left 16, right 32, L 64, R 128, menu 256.
