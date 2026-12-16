@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Build dist/CHIP-8 (the folder to copy to the device) and the zips.
+"""Build dist/CHIP-8 (the folder to copy to the device) and the zips, then the web simulator copy
+in simbuild/ (tools/simbuild.py), so the two never drift apart.
 
 The program is precompiled to .mpy; main.py is a short source stub so the
 launcher has something to run. Native code in .mpy files is tied to the firmware's format: Thumby Color
@@ -53,6 +54,10 @@ def main():
                     z.write(path, os.path.join('chip8-thumby', os.path.relpath(path, ROOT)))
         for top_file in ('readme.md', 'check.sh', 'license.txt'):
             z.write(os.path.join(ROOT, top_file), 'chip8-thumby/' + top_file)
+    print('-- simulator copy: simbuild/')
+    sys.path.insert(0, os.path.join(ROOT, 'tools'))
+    import simbuild
+    simbuild.main()
 
 
 def pack(zip_name, folder, prefix):

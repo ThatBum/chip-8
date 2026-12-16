@@ -12,11 +12,12 @@ The device-side user documentation is `src/readme.txt`; this file is for whoever
 | `src/c8app.py` | Everything else: buttons, menus, config files, favorites, audio, game loop. Plain bytecode, because it is not speed critical and bytecode is much smaller on disk (6.5 KB against 17.5 KB with `@native`). |
 | `src/main.py` | A two-line header comment, `import c8app` and `c8app.main()`. The launchers set the working directory and `sys.path`. |
 | `src/readme.txt`, `src/settings.txt`, `arcade_description.txt`, `icon.bmp` | Shipped next to the program. The Thumby One launcher shows two lines of the description. |
-| `tools/build.py` | Compiles `c8app.mpy` and `c8core.mpy`, builds `dist/CHIP-8/` and the zips. |
+| `tools/build.py` | Compiles `c8app.mpy` and `c8core.mpy`, builds `dist/CHIP-8/` and the zips, then runs `tools/simbuild.py`. |
 | `license.txt` | MIT licence. The build copies it into the device folder and the source zip. |
 | `tools/vipercheck.py` | Fails if a viper/native function reaches 4 KB of machine code. |
 | `tools/octo_diff/` | Compares every CHIP-8 Archive game frame by frame against Octo. See its README. |
-| `tools/simbuild.py` | Builds `dist/CHIP-8-sim/` and `CHIP-8-simulator.zip`, a plain Python copy for the Thumby Color web simulator (no viper, buttons through `engine_io`, no sound). The device build is unaffected. |
+| `tools/simbuild.py` | Builds `simbuild/CHIP-8/` and `simbuild/CHIP-8-simulator.zip`, a plain Python copy for the Thumby Color web simulator (no viper, buttons through `engine_io`, no sound). The device build is unaffected. |
+| `simbuild/` | The committed, ready-to-run web simulator copy (see its README). Generated: don't edit by hand. |
 | `tools/websim/` | Runs that copy in a local WebAssembly build of MicroPython and the engine, with screenshots and frame rates. See its README. |
 | `tools/armemu/` | Runs the compiled `.mpy` files on an emulated Cortex-M4F and compares with desktop. See its README. |
 | `tests/` | Test suite runner, simulator, tests. `check.sh` (project root) runs them all. |
@@ -26,9 +27,13 @@ The device-side user documentation is `src/readme.txt`; this file is for whoever
 
 ```
 pip install mpy-cross==1.24.0.post2 pillow
-python3 tools/build.py        # -> dist/CHIP-8/, CHIP-8.zip, chip8-thumby-source.zip
-python3 tools/simbuild.py     # -> dist/CHIP-8-sim/, CHIP-8-simulator.zip (web simulator copy)
+python3 tools/build.py        # -> dist/CHIP-8/, CHIP-8.zip, chip8-thumby-source.zip, and simbuild/
+python3 tools/simbuild.py     # -> simbuild/ alone (web simulator copy)
 ```
+
+`simbuild/` is committed so people without a Thumby Color can try the simulator copy without building it.
+The build regenerates it from the same source every time (its zip has fixed timestamps, so it only changes
+when its contents do): commit it along with every source change.
 
 Copy the `CHIP-8` folder to the device. Put ROMs (`.ch8 .sc8 .xo8 .c8`) and their `.json` files in its
 `roms/` folder. When upgrading from a version that shipped `c8core.py`, delete it: a `.py` file is

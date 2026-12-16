@@ -14,7 +14,7 @@
 #
 # Steps:
 #   vipercheck  no viper/native function reaches 4 KB of machine code (see the note in c8core.py)
-#   build       compiles the .mpy files and zips (tools/build.py)
+#   build       compiles the .mpy files and zips, and regenerates simbuild/ (tools/build.py)
 #   suite       Timendus test suite against the core, all three platforms        (tests/run_suite.py)
 #   indicator   sound indicator bars follow the sound timer like Octo's            (tests/test_indicator.py)
 #   favorites   favorites list: order, saving, pruning                             (tests/test_favorites.py)
