@@ -1,0 +1,3 @@
+# Store every file byte for byte: the shipped text files use CRLF on purpose, and the
+# build must reproduce the device folder exactly.
+* -text

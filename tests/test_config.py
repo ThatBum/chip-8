@@ -1,0 +1,75 @@
+# Config file basics: the key that picks the platform is "platform" (no longer "type"), and the default keys.
+#   python3 tests/run_sim.py <engine repo> <install dir> tests/test_config.py <outdir> [micropython]
+rom = bytes([0x12, 0x00])                      # one jump instruction: platform detection has nothing to go on
+CC, CM, SC, SM, XO = range(5)
+assert PLATFORMS == ('CHIP-8 Classic', 'CHIP-8 Modern', 'S-CHIP Classic', 'S-CHIP Modern', 'XO-CHIP')
+for text, want in (('CHIP-8 Classic', CC), ('chip-8 modern', CM), ('CHIP8MODERN', CM), ('S-CHIP Classic', SC),
+                   ('s-chip_modern', SM), ('schip classic', SC), ('xo-chip', XO), ('XOCHIP', XO),
+                   ):
+    assert platform_of({'platform': text}, rom) == (want, False), text
+for alias in ('CHIP-8', 'S-CHIP', 'chip8', 'schip'):
+    assert platform_of({'platform': alias}, rom) == (CC, True), 'no plain-name aliases: ' + alias
+assert platform_of({'platform': 'XO-CHIP Modern'}, rom) == (CC, True), 'no longer a platform name'
+assert platform_of({'type': 'XO-CHIP'}, rom) == (CC, True), 'the old "type" key must no longer select a platform'
+assert platform_of({}, rom) == (CC, True)                                    # AUTO cannot tell Modern from Classic
+assert platform_of({'platform': 'nonsense'}, rom) == (CC, True)
+assert platform_of({'platform': 'AUTO'}, rom) == (CC, True)
+assert platform_of({}, bytes([0x00, 0xFF, 0x12, 0x00])) == (SM, True)          # hires opcode
+assert platform_of({}, bytes([0xF0, 0x00, 0x12, 0x00])) == (XO, True)          # long I load
+
+# fonts: the platform's own unless the config names one
+O, VP, HP, FI = core.FONT_OCTO, core.FONT_VIP, core.FONT_HP48, core.FONT_FISH
+assert [font_of({}, i) for i in (CC, CM, SC, SM, XO)] == [VP, O, HP, O, O]
+for text, want in (('octo', O), ('vip', VP), ('hp48', HP), ('fish', FI), ('FISH', FI), ('Vip', VP)):
+    assert [font_of({'font': text}, i) for i in (CC, CM, SC, SM, XO)] == [want] * 5, text
+for bad in ('schip', 'nonsense', 5, None, True):
+    assert font_of({'font': bad}, SC) == HP and font_of({'font': bad}, CM) == O, bad
+
+# quirks: the platform's own, then the config's overrides (true/false only, Octo's names)
+S, L, C, J, G, V, F = (core.Q_SHIFT, core.Q_LOADSTORE, core.Q_CLIP, core.Q_JUMP,
+                       core.Q_LOGIC, core.Q_VBLANK, core.Q_VFORDER)
+assert quirks_of({}, CC) == C | G | V
+assert quirks_of({}, CM) == 0
+assert quirks_of({}, SC) == S | L | C | J
+assert quirks_of({}, SM) == 0
+assert quirks_of({}, XO) == 0
+assert quirks_of({'quirks': {'clip': True}}, XO) == C
+assert quirks_of({'quirks': {'clip': True, 'vforder': True}}, SM) == C | F
+assert quirks_of({'quirks': {'clip': False, 'logic': False}}, CC) == V
+assert quirks_of({'quirks': {'shift': 0, 'loadstore': 0}}, SC) == S | L | C | J, '1 and 0 are not true/false'
+assert quirks_of({'quirks': {'shift': False, 'loadstore': False}}, SC) == C | J
+for name, flag in (('shift', S), ('loadstore', L), ('clip', C), ('jump', J),
+                   ('logic', G), ('vblank', V), ('vforder', F)):
+    assert quirks_of({'quirks': {name: True}}, XO) == flag, name
+bad = {'quirks': {'shift': 'yes', 'nonsense': True, 'clip': None, 'jump': 1}}
+assert quirks_of(bad, SC) == S | L | C | J, 'values that are not true/false and unknown names are ignored'
+assert quirks_of({'quirks': 5}, SC) == S | L | C | J
+
+# default buttons -> keypad keys; naming "keys" in a config replaces them all
+
+
+def mapped(cfg):
+    t = key_table(cfg)
+    out = {}
+    for i, n in enumerate(('up', 'down', 'left', 'right', 'a', 'b', 'l', 'r')):
+        if t[i]:
+            k = 0
+            while t[i] >> (k + 1):
+                k += 1
+            out[n] = k
+    return out
+
+
+want = {'up': 5, 'down': 8, 'left': 7, 'right': 9, 'a': 4, 'b': 6, 'l': 1, 'r': 2}
+assert mapped({}) == want, mapped({})
+assert mapped({'keys': {}}) == want
+assert mapped({'keys': {'a': 1, 'b': 'f'}}) == {'a': 1, 'b': 15}
+
+# tickrate: the platform's default unless the config gives a positive number; "speed" means nothing now
+assert [tickrate_of({}, i) for i in (CC, CM, SC, SM, XO)] == [15, 15, 30, 100, 1000]
+assert tickrate_of({'tickrate': 50}, SM) == 50 and tickrate_of({'tickrate': '7'}, CC) == 7
+assert tickrate_of({'tickrate': 10 ** 9}, XO) == 100000
+for bad in (0, -5, 'fast', None, [3]):
+    assert tickrate_of({'tickrate': bad}, SC) == 30, bad
+assert tickrate_of({'speed': 500}, XO) == 1000, 'the old "speed" key is ignored'
+print('config checks passed')

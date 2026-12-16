@@ -1,0 +1,4 @@
+# Build output (tools/build.py, tools/simbuild.py)
+dist/
+__pycache__/
+out/

@@ -1,0 +1,84 @@
+# Scripted tour of the menus and the five sample games (run_sim.py <engine> <install dir> tests/sim/tour.txt <out>)
+# Picker order: Blinky (SCHIP), Breakout, Glitch Ghost, Octopeg, Red October V. Times are ms of virtual time.
+200 shot 01_picker
+300 hold a
+390 hold
+700 shot 02_details_blinky
+800 hold down
+3300 hold
+3400 shot 03_details_scrolled
+3500 hold a
+3590 hold
+6590 shot 04_blinky
+6600 hold left
+8100 hold
+8200 shot 05_blinky_moved
+8300 hold menu
+8390 hold
+8700 shot 06_back_in_picker
+8800 hold down
+8890 hold
+9000 hold a
+9090 hold
+9400 shot 07_details_breakout
+9500 hold a
+9590 hold
+10500 hold right
+10600 hold
+11600 hold left
+12600 hold
+12700 shot 08_breakout
+12800 hold menu
+12890 hold
+13200 hold down
+13290 hold
+13400 hold a
+13490 hold
+13800 shot 09_details_glitchghost
+13900 hold a
+13990 hold
+15990 shot 10_glitchghost_intro
+16000 hold l
+16090 hold
+18000 hold a
+18090 hold
+20000 shot 11_glitchghost_play
+20100 hold right
+21100 hold
+21200 shot 12_glitchghost_moved
+21300 hold menu
+21390 hold
+21700 hold down
+21790 hold
+21900 hold a
+21990 hold
+22300 shot 13_details_octopeg
+22400 hold a
+22490 hold
+24490 shot 14_octopeg_title
+24500 hold a
+24590 hold
+26000 hold left
+26500 hold
+26600 hold a
+26690 hold
+28700 shot 15_octopeg_ball
+28800 hold menu
+28890 hold
+29200 hold down
+29290 hold
+29400 hold a
+29490 hold
+29800 shot 16_details_redoctober
+29900 hold a
+29990 hold
+33990 shot 17_redoctober_title
+34000 hold a
+34090 hold
+36000 shot 18_redoctober_next
+36100 hold menu
+36190 hold
+36500 shot 19_picker_end
+36600 hold b
+36690 hold
+37700 end
