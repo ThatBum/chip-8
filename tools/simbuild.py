@@ -145,6 +145,20 @@ def portable_app(text):
     return NOTE % 'c8app.py' + text
 
 
+SIM_NOTE_FILES = ('readme.txt', 'arcade_description.txt')
+
+
+def drop_sim_note(data):
+    """readme.txt and arcade_description.txt warn that the device build won't run in the simulator and link
+    to simbuild/. That paragraph (the one holding the link) is wrong in this copy, so it goes, with the
+    blank line after it. Line endings are kept as they are."""
+    paras = re.split(rb'(\r?\n\r?\n)', data)        # paragraph, separator, paragraph, ...
+    for i in range(0, len(paras), 2):
+        if b'/simbuild' in paras[i]:
+            return b''.join(paras[:i] + paras[i + 2:])
+    return data
+
+
 def add(z, name, data):
     """Store a file (or, with data None, a folder) with a fixed date and permissions."""
     info = zipfile.ZipInfo(name.replace(os.sep, '/'), (2026, 1, 1, 0, 0, 0))
@@ -170,6 +184,10 @@ def main():
     for name in sorted(os.listdir(SRC)):
         if name not in ('c8core.py', 'c8app.py') and os.path.isfile(os.path.join(SRC, name)):
             shutil.copy(os.path.join(SRC, name), APP)
+    for name in SIM_NOTE_FILES:
+        path = os.path.join(APP, name)
+        data = drop_sim_note(open(path, 'rb').read())
+        open(path, 'wb').write(data)
     shutil.copytree(os.path.join(SRC, 'roms'), os.path.join(APP, 'roms'))
     shutil.copy(os.path.join(ROOT, 'license.txt'), APP)
     with zipfile.ZipFile(ZIP, 'w', zipfile.ZIP_DEFLATED) as z:
