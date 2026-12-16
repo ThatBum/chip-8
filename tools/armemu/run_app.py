@@ -102,7 +102,8 @@ def main():
             print('  differs:', f)
     if logs[0] != logs[1]:
         import difflib
-        print(''.join(list(difflib.unified_diff(logs[0].splitlines(True), logs[1].splitlines(True), 'desktop', 'arm'))[:40]))
+        diff = difflib.unified_diff(logs[0].splitlines(True), logs[1].splitlines(True), 'desktop', 'arm')
+        print(''.join(list(diff)[:40]))
     sys.exit(0 if len(same) == len(shots) and logs[0] == logs[1] and not e else 1)
 
 

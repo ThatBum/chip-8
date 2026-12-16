@@ -26,8 +26,8 @@ if os.path.exists(fav):
 for f in os.listdir(out):
     if f.endswith(('.raw', '.png')):
         os.remove(os.path.join(out, f))
-res = subprocess.run([mpy, '-X', 'heapsize=' + os.environ.get('C8_HEAP', '4M'), os.path.join(here, 'sim/sim.py'), os.path.abspath(home),
-                      os.path.abspath(script), os.path.abspath(out), font])
+res = subprocess.run([mpy, '-X', 'heapsize=' + os.environ.get('C8_HEAP', '4M'), os.path.join(here, 'sim/sim.py'),
+                      os.path.abspath(home), os.path.abspath(script), os.path.abspath(out), font])
 print(open(os.path.join(out, 'log.txt')).read())
 for f in sorted(os.listdir(out)):
     if f.endswith('.raw'):

@@ -5,7 +5,8 @@ scripted key presses, and compares the framebuffer CRC after every frame. See th
 in the project's `readme.md` for what it found.
 
 These scripts are scratch tools: paths at the top of each file point at `/tmp/work/...`
-(Octo checkout, CHIP-8 Archive checkout, and a work folder). Edit them first.
+(Octo checkout, CHIP-8 Archive checkout, and a work folder). Edit them first. The core comes from this
+checkout's `src/` (or the `<src dir>` argument).
 
 Setup (once):
 1. `git clone https://github.com/JohnEarnest/Octo` (tested at 76f816c) and

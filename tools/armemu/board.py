@@ -216,8 +216,8 @@ class Board:
         out = b''
         for i in range(0, n, 3072):
             out += base64.b64decode(self.run(
-                'import binascii\n_f = open(%r, "rb")\n_f.seek(%d)\nprint(binascii.b2a_base64(_f.read(3072)).decode().strip())\n_f.close()'
-                % (path, i)).strip())
+                'import binascii\n_f = open(%r, "rb")\n_f.seek(%d)\n'
+                'print(binascii.b2a_base64(_f.read(3072)).decode().strip())\n_f.close()' % (path, i)).strip())
         return out
 
     def listdir(self, path):

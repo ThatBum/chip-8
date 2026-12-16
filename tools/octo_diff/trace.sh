@@ -1,6 +1,8 @@
+# usage: bash trace.sh <game> <mode>   (paths: see README.md)
+H=$(cd "$(dirname "$0")" && pwd)
 cd /tmp/work/cfg
-ONE=$1 node octo_ref.js /tmp/work/octo-src/Octo/js/emulator.js /tmp/work/chip8Archive /tmp/work/cfg
-/tmp/work/micropython/ports/unix/build-standard/micropython -X heapsize=8m trace.py /home/claude/chip8-thumby/src /tmp/work/chip8Archive /tmp/work/cfg $1 $2
+ONE=$1 node "$H/octo_ref.js" /tmp/work/octo-src/Octo/js/emulator.js /tmp/work/chip8Archive /tmp/work/cfg
+/tmp/work/micropython/ports/unix/build-standard/micropython -X heapsize=8m "$H/trace.py" "$H/../../src" /tmp/work/chip8Archive /tmp/work/cfg $1 $2
 python3 - <<'PY'
 a=open('trace_octo.txt').read().split('\n'); b=open('trace_ours.txt').read().split('\n')
 for i,(x,y) in enumerate(zip(a,b)):

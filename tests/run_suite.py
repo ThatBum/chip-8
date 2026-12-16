@@ -64,9 +64,12 @@ for pf in (0, 1, 2):
 # keypad: Ex9E / ExA1 holding keys 1 and 6, then Fx0A press and release of key 5
 for pf in (0, 1, 2):
     held = hex(1 << 1 | 1 << 6)[2:]
-    check(NAMES[pf] + ' 6-keypad Ex9E', run('6-keypad.ch8', pf, 200, poke=1, keys=['60:' + held], tag='kdown%d' % pf), 'keypad-down.png')
-    check(NAMES[pf] + ' 6-keypad ExA1', run('6-keypad.ch8', pf, 200, poke=2, keys=['60:' + held], tag='kup%d' % pf), 'keypad-up.png')
-    check(NAMES[pf] + ' 6-keypad Fx0A', run('6-keypad.ch8', pf, 300, poke=3, keys=['60:20', '90:0'], tag='kget%d' % pf), 'keypad-getkey.png')
+    check(NAMES[pf] + ' 6-keypad Ex9E', run('6-keypad.ch8', pf, 200, poke=1, keys=['60:' + held], tag='kdown%d' % pf),
+          'keypad-down.png')
+    check(NAMES[pf] + ' 6-keypad ExA1', run('6-keypad.ch8', pf, 200, poke=2, keys=['60:' + held], tag='kup%d' % pf),
+          'keypad-up.png')
+    check(NAMES[pf] + ' 6-keypad Fx0A', run('6-keypad.ch8', pf, 300, poke=3, keys=['60:20', '90:0'], tag='kget%d' % pf),
+          'keypad-getkey.png')
 
 # beep: manual mode, hold key B
 run('7-beep.ch8', 0, 20, keys=['5:800'], tag='beep0')

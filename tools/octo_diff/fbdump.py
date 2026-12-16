@@ -1,6 +1,6 @@
 import sys
 import json
-sys.path.insert(0, '/home/claude/chip8-thumby/src')
+sys.path.insert(0, __file__.rsplit('/', 1)[0] + '/../../src')    # this checkout's core
 import c8core as core
 name, pf, frame = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 rate = int(json.loads(open('/tmp/work/chip8Archive/programs.json').read())[name]['options']['tickrate'])

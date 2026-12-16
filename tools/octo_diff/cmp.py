@@ -2,7 +2,7 @@ a = open('fb_octo.bin', 'rb').read()
 b = open('fb_ours.bin', 'rb').read()
 w = a[0]
 print('width octo/ours', a[0], b[0], 'sizes', len(a), len(b))
-d = [(i%w, i//w, a[1+i], b[1+i]) for i in range(min(len(a), len(b))-1) if a[1+i] != b[1+i]]
+d = [(i % w, i // w, a[1+i], b[1+i]) for i in range(min(len(a), len(b))-1) if a[1+i] != b[1+i]]
 print(len(d), 'differing pixels; first 12 (x,y,octo,ours):', d[:12])
 
 m = open('mem_octo.bin', 'rb').read()

@@ -20,8 +20,8 @@ def _sum(b):
         h = ((h ^ x) * 16777619) & 0xFFFFFFFF
     return h
 def case(rom, pf, quirks, frames, ipf):
-    for i in range(len(core.STK)):     # reset() leaves the call stack's old entries; a game that
-        core.STK[i] = 0                # underflows it would read the previous run's
+    for i in range(len(core.STK)):     # reset() clears the call stack only from 2026-12-16 on;
+        core.STK[i] = 0                # this keeps older builds comparable
     core.reset(pf, rom, 1234, -1 if quirks is None else quirks, 0 if quirks is None else 1 if quirks == 0 else 3)
     keys = 0
     for f in range(frames):
@@ -48,8 +48,8 @@ def run_desktop(mpy, src, todo):
     with tempfile.TemporaryDirectory() as t:
         for name, rom, pf, q, frames, ipf in todo:
             open(t + '/rom', 'wb').write(rom)
-            code = 'import sys\nsys.path.insert(0, %r)\n' % src + CASE + 'case(open(%r, "rb").read(), %d, %r, %d, %d)\n' % (
-                t + '/rom', pf, q, frames, ipf)
+            code = ('import sys\nsys.path.insert(0, %r)\n' % src + CASE +
+                    'case(open(%r, "rb").read(), %d, %r, %d, %d)\n' % (t + '/rom', pf, q, frames, ipf))
             open(t + '/c.py', 'w').write(code)
             r = subprocess.run([mpy, '-X', 'heapsize=4M', t + '/c.py'], capture_output=True, text=True)
             out.append(r.stdout.strip().splitlines()[-1] if r.returncode == 0 else 'ERROR ' + r.stderr.strip()[-200:])

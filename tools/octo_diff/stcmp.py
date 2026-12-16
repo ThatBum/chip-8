@@ -13,5 +13,7 @@ for k in o:
         bad += d
         if d:
             badgames[k] = badgames.get(k, 0) + d
-print('threshold', sys.argv[1], ': %d frames compared, %d frames where Octo shows the buzz colour, %d differ in %d games' % (tot, lit, bad, len(badgames)))
+print('threshold', sys.argv[1], ': %d frames compared, %d frames where Octo shows the buzz colour, '
+      '%d differ in %d games'
+      % (tot, lit, bad, len(badgames)))
 print(sorted(badgames.items(), key=lambda x: -x[1])[:8])

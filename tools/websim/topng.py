@@ -1,4 +1,6 @@
-import sys, os, struct
+import os
+import struct
+import sys
 from PIL import Image
 d = sys.argv[1]
 names = sorted(f for f in os.listdir(d) if f.endswith('.raw'))

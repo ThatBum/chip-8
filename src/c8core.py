@@ -152,15 +152,8 @@ def detect(rom):
 
 
 @micropython.viper
-def zero(buf, n: int):
-    p = ptr8(buf)
-    while n > 0:
-        n -= 1
-        p[n] = 0
-
-
-@micropython.viper
-def zero_range(buf, a: int, b: int):
+def zero(buf, a: int, b: int):
+    """Clears bytes a..b-1 of buf."""
     p = ptr8(buf)
     while a < b:
         p[a] = 0
@@ -175,16 +168,18 @@ def reset(platform, rom, seed=1, quirks=-1, font=0):
     font is one of the FONT_ constants."""
     if isinstance(rom, int):
         n = rom
-        zero_range(MEM, 0, 0x200)
-        zero_range(MEM, 0x200 + n, 65536)
+        zero(MEM, 0, 0x200)
+        zero(MEM, 0x200 + n, 65536)
     else:
         n = len(rom)
-        zero(MEM, 65536)
-    zero(FB, 8192)
-    zero(V, 16)
-    zero(FLAGS, 16)
+        zero(MEM, 0, 65536)
+    zero(FB, 0, 8192)
+    zero(V, 0, 16)
+    zero(FLAGS, 0, 16)
     for i in range(20):
         R[i] = 0
+    for i in range(64):         # a game that returns more often than it calls must not
+        STK[i] = 0              # find the previous game's addresses
     for i in range(16):
         PAT[i] = 0x0F               # default beep: 500 Hz square wave
     f = _SMALL[font]
@@ -673,7 +668,7 @@ def blit(dst):
         s[o + 12288] = c
         o += 1
     o = 0
-    if int(R[_W]) == 128:
+    if r[_W] == 128:
         while o < 8192:
             s[o + 4096] = pal[fb[o]]
             o += 1

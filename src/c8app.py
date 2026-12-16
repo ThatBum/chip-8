@@ -1,6 +1,6 @@
 # CHIP-8 / S-CHIP / XO-CHIP interpreter for the Thumby Color: menus, config
 # files, audio and the game loop. Compiled to c8app.mpy; main.py just imports it and calls main().
-import engine_main     # imported only for its side effect: it boots the Tiny Game Engine
+import engine_main     # noqa: F401  (imported only for its side effect: it boots the Tiny Game Engine)
 import engine
 import engine_draw
 import gc

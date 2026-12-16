@@ -39,4 +39,13 @@ for pf in (0, 1, 2):
         core.reset(pf, bytes([0x60, 0x01, 0xF0, 0x30, 0x12, 0x04]), 1)
         core.frame(0, 20)
         assert core.R[1] == 0x50 + 10, (pf, 'FX30 of digit 1 is 10 bytes into the big font at 0x50', core.R[1])
+    # reset() clears the call stack: a game that returns without a call (00EE first) must not
+    # land on an address the previous game left there. 2208 calls 0x208, which spins.
+    core.reset(pf, bytes([0x22, 0x08, 0x12, 0x02, 0, 0, 0, 0, 0x12, 0x08]), 1)
+    core.frame(0, 20)
+    assert core.STK[0] == 0x202, (pf, 'the call pushed its return address', core.STK[0])
+    core.reset(pf, bytes([0x00, 0xEE]), 1)
+    assert not any(core.STK), (pf, 'reset() leaves no old return addresses')
+    core.frame(0, 1)
+    assert core.R[0] == 0, (pf, '00EE with nothing pushed reads a cleared entry', core.R[0])
 print('core rules checks passed')
