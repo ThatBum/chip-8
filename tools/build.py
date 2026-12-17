@@ -16,6 +16,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC, DIST = os.path.join(ROOT, 'src'), os.path.join(ROOT, 'dist')
 APP = os.path.join(DIST, 'CHIP-8')
 MODULES = ('c8app', 'c8core')
+# Only for the Arcade listing, which strips it from downloads anyway. The stock launcher ignores it, and
+# few other games ship one, so it stays out of the device folder and CHIP-8.zip.
+ARCADE_ONLY = ('arcade_description.txt',)
 
 
 def main():
@@ -36,7 +39,7 @@ def main():
         header = open(out, 'rb').read(3)
         assert header == b'M\x06\x1f', 'wrong .mpy format %r: need 6.3 for armv7emsp' % header
     for name in sorted(os.listdir(SRC)):
-        if name[:-3] not in MODULES and os.path.isfile(os.path.join(SRC, name)):
+        if name[:-3] not in MODULES and name not in ARCADE_ONLY and os.path.isfile(os.path.join(SRC, name)):
             shutil.copy(os.path.join(SRC, name), APP)
     shutil.copytree(os.path.join(SRC, 'roms'), os.path.join(APP, 'roms'))   # the sample games
     shutil.copy(os.path.join(ROOT, 'license.txt'), APP)      # the licence travels with every copy
