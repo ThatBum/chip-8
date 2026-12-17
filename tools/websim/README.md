@@ -18,9 +18,8 @@ engine is the 2025-01-24 commit (61bf0ca); the engine calls the copy uses (`engi
 `engine_draw.back_fb_data`) and the web hooks are the same there as in the engine branch this builds.
 
 Speed: the plain Python core runs about 280,000 CHIP-8 instructions a second here, so a game holds 60 fps up to
-a tickrate of about 4,000. Red October V (tickrate 10000, and it uses every cycle) runs at about 22 fps; at
-tickrate 2000 it runs at 60 fps and its intro plays identically, frame for frame. The sound is off: the
-simulator has no audio output.
+a tickrate of about 4,000. Red October V (tickrate 10000, and it uses every cycle) ran at about 22 fps, which is why
+the XO-CHIP sample is now 3D Viper Maze (tickrate 500). The sound is off: the simulator has no audio output.
 
 `tests/test_portable.py` (the `portable` step of `check.sh`) checks the plain Python core against the device core.
 
