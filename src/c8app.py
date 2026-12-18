@@ -262,23 +262,46 @@ def key_table(cfg):
     return table
 
 
+# Octo's six palette presets, in PAL order: background, foreground, foreground2, foreground3,
+# borderquiet, bordersound. The first is also the default for colours a config does not give.
+PALETTES = (('Octo Classic', (0x996600, 0xFFCC00, 0xFF6600, 0x662200, 0x000000, 0xFFAA00)),
+            ('LCD', (0xF9FFB3, 0x3D8026, 0xABCC47, 0x00131A, 0x000000, 0xF9FFB3)),
+            ('Hot Dog', (0x000000, 0xFF0000, 0xFFFF00, 0xFFFFFF, 0x330000, 0x990000)),
+            ('Gray', (0xAAAAAA, 0x000000, 0xFFFFFF, 0x666666, 0x000000, 0x666666)),
+            ('CGA 0', (0x000000, 0x00FF00, 0xFF0000, 0xFFFF00, 0x333300, 0x999900)),
+            ('CGA 1', (0x000000, 0xFF00FF, 0x00FFFF, 0xFFFFFF, 0x330033, 0x990099)))
+_NAMES_PAL = ('background', 'foreground', 'foreground2', 'foreground3', 'borderquiet', 'bordersound')
+
+
+def rgb565(v):
+    return (v >> 8 & 0xF800) | (v >> 5 & 0x07E0) | (v >> 3 & 0x1F)
+
+
+def use_palette(colors):
+    for i in range(6):
+        core.PAL[i] = rgb565(colors[i])
+
+
 def set_palette(cfg, pf):
+    """Load the config's colours over Octo Classic. Returns them if the config gave any (for
+    the Fn mode palette list), else None."""
     colors = cfg.get('colors')
     if not isinstance(colors, dict):
         colors = {}
-    # listed in PAL order, which is how blit() indexes them
-    for i, (name, v) in enumerate((('background', 0x000000), ('foreground', 0xFFFFFF),
-                                   ('foreground2', 0xFF6600), ('foreground3', 0x662200),
-                                   ('borderquiet', 0x000000), ('bordersound', 0x000000))):
+    pal = list(PALETTES[0][1])
+    given = False
+    for i, name in enumerate(_NAMES_PAL):
         # the two second-bitplane colors only apply to XO-CHIP
         if i not in (2, 3) or pf == core.XOCHIP:
             try:
                 s = colors[name].lstrip('#')
                 if len(s) == 6:
-                    v = int(s, 16)
+                    pal[i] = int(s, 16)
+                    given = True
             except (KeyError, ValueError, AttributeError):
                 pass
-        core.PAL[i] = (v >> 8 & 0xF800) | (v >> 5 & 0x07E0) | (v >> 3 & 0x1F)
+    use_palette(pal)
+    return pal if given else None
 
 
 # default instructions per frame, per platform (same order as PLATFORMS)
@@ -558,6 +581,69 @@ def details(title, name):
         frame_ui(title, since, '' if error else 'A:Play', 'B:Back', top, 11, len(lines), mid)
 
 
+# ---------------------------------------------------------------- in-game controls and overlay
+# In a game, MENU never reaches the program. Held for a second it returns to the list (a bar fills the
+# bottom border meanwhile). A shorter press turns Fn mode on or off ("Fn" in the top left corner).
+# In Fn mode no button reaches the game (the game keeps running) and these work instead:
+#   A        performance overlay on/off (stays as set until the program is restarted)
+#   UP/DOWN  next/previous colour palette: the config's own colours (if it gives any), then
+#            Octo's six presets. For testing: back to the config's colours at each game start.
+#   L/R      lower/raise the tickrate one step (held: repeats). For testing: it starts from the
+#            config or the platform default each time a game starts, and is never saved.
+# Fn mode is off at the start of each game.
+# The overlay, top right of the top border, is updated once a second:
+#   FPS   frames run per second (60 is full speed)
+#   CPU   time spent on each frame (interpreter, drawing, saving) against the 16.7 ms a frame has
+#   IDLE  headroom: the share of the tickrate budget left over in the busiest frame of the second
+#         (left over = the rest of a frame after it ended early on a display wait, jump to self or
+#         key wait, or after the game started polling a running delay timer). 0% means at least one
+#         frame used every instruction, so the game stalled there and a higher tickrate would help.
+#         Not the average: a game that steps every few frames idles through most of them even
+#         when its step frames are starved. The label says how the game keeps time:
+#           IDLE      the delay timer (or it waits for a key): more tickrate past the point where
+#                     it idles does not speed it up
+#           SYNC      the vblank quirk is on, so it draws at most once a frame: locked to 60 Hz
+#                     the same way, and slow in busy scenes whatever the tickrate
+#           N/A IDLE  it neither waited nor set the timer in the last second: it runs as fast as
+#                     it gets instructions, so the tickrate is its speed
+_HOLD = const(1000)             # ms MENU must be held to quit (the firmware quits any app at 5 s)
+_SPARE = const(18)              # core.R slot the core adds idle instructions to
+_PACE = const(19)               # and how the game kept time (see c8core)
+_perf = False
+# Tickrate steps, about x1.5 each, up to the config limit
+_LADDER = (1, 2, 3, 5, 7, 10, 15, 20, 30, 50, 70, 100, 150, 200, 300, 500, 700, 1000, 1500, 2000, 3000,
+           5000, 7000, 10000, 15000, 20000, 30000, 50000, 70000, 100000)
+
+
+def tick_step(t, up):
+    if up:
+        for s in _LADDER:
+            if s > t:
+                return s
+    else:
+        for s in reversed(_LADDER):
+            if s < t:
+                return s
+    return t
+
+
+def shade(x, y, w, h):
+    # 50% black over the border, which is one colour (the same rule core.blit uses)
+    c = core.PAL[5] if core.buzzing() else core.PAL[4]
+    fill(x, y, w, h, (c >> 1) & 0x7BEF)
+
+
+def perf_draw(lines):
+    w = 0
+    for s in lines:
+        w = max(w, width(s))
+    shade(124 - w, 0, w + 4, 2 + 9 * len(lines))
+    y = 2
+    for s in lines:
+        text(s, 126 - width(s), y, WHITE)
+        y += 9
+
+
 def save_flags(path, old):
     new = bytes(core.FLAGS)
     if new != old:
@@ -570,10 +656,13 @@ def save_flags(path, old):
 
 
 def play(name, game, sound):
+    global _perf
     size, plat, cfg = game
     pf = _SET[plat]
     core.reset(pf, size, ticks_us(), quirks_of(cfg, plat), font_of(cfg, plat))     # the ROM is already in core.MEM
-    set_palette(cfg, pf)
+    own = set_palette(cfg, pf)
+    pals = PALETTES if own is None else (('Config', own),) + PALETTES
+    pal_i = 0
     table = key_table(cfg)
     tickrate = tickrate_of(cfg, plat)
     path = ROMS + '/' + name + '.sav'
@@ -590,13 +679,79 @@ def play(name, game, sound):
     sound.load()
     gc.collect()
     held = pad()                # ignore the A press that started the game
+    last = held
+    menu_at = -1                # ticks_ms when MENU went down; -1: not held
+    fn = False                  # Fn mode
+    bar = 0                     # width of the quit bar on screen
+    rep = 0                     # Fn L/R button being held for repeat, and when it next repeats
+    rep_at = 0
+    msg = ''                    # shown bottom left until msg_until (ticks_ms); -1: nothing shown
+    msg_until = -1
     due = ticks_us()
+    core.R[_SPARE] = 0
+    core.R[_PACE] = 0
+    p_lines = ('-- FPS', '--% CPU', '--% IDLE')
+    p_start = due
+    p_frames = 0
+    p_busy = 0
+    p_min = 100                 # least idle % of any frame this second
+    redraw = False
+    p_reset = False
     while True:
+        t0 = ticks_us()
         b = pad()
+        new = b & ~last
+        last = b
         held &= b
+        want = 0
+        if b & MENU and not held & MENU:
+            if new & MENU:
+                menu_at = ticks_ms()
+            t = ticks_diff(ticks_ms(), menu_at)
+            if t >= _HOLD:
+                break
+            want = 1 + t * 127 // _HOLD
+        elif menu_at >= 0:              # released before the hold: Fn mode on/off
+            menu_at = -1
+            fn = not fn
+            redraw = True
+        if fn:
+            hit = new & 255
+            held |= b & 255             # no button reaches the game, until it is released
+            step = 0
+            if hit & A:
+                _perf = not _perf
+                redraw = True
+            if hit & (UP | DOWN):
+                pal_i = (pal_i + (1 if hit & UP else -1)) % len(pals)
+                use_palette(pals[pal_i][1])
+                msg = 'PALETTE ' + pals[pal_i][0]
+                msg_until = ticks_add(ticks_ms(), 2000)
+                redraw = True
+            if hit & (L | R):
+                rep = hit & (L | R)
+                rep_at = ticks_add(ticks_ms(), 400)
+                step = rep
+            elif rep and b & rep and ticks_diff(ticks_ms(), rep_at) >= 0:
+                rep_at = ticks_add(ticks_ms(), 120)
+                step = rep
+            if step:
+                t = tick_step(tickrate, step & R)
+                if t != tickrate:
+                    tickrate = t
+                    p_reset = True      # the overlay measures afresh from the end of this frame
+                msg = 'TICKRATE %d' % tickrate
+                msg_until = ticks_add(ticks_ms(), 2000)
+                redraw = True
+        if not b & rep:
+            rep = 0
+        if msg_until >= 0 and ticks_diff(ticks_ms(), msg_until) >= 0:
+            msg_until = -1
+            redraw = True
+        if want != bar:
+            bar = want
+            redraw = True
         b &= ~held
-        if b & MENU:
-            break
         sig = core.frame(keys_for(b, table), tickrate)
         if sig & 1:             # 00FD
             break
@@ -605,10 +760,22 @@ def play(name, game, sound):
         sound.set(core.R[4] > 0)    # every tick of ST is audible
         buzz = core.buzzing()       # bars: the same rule core.blit uses
         # repaint when the picture changed or the letterbox bars need recolouring
-        if core.R[14] or buzz != shown:
+        if core.R[14] or buzz != shown or redraw:
             core.R[14] = 0
             shown = buzz
+            redraw = False
             core.blit(engine_draw.back_fb_data())
+            if _perf:
+                perf_draw(p_lines)
+            if fn:
+                shade(0, 0, 14, 11)
+                text('Fn', 2, 2, WHITE)
+            if msg_until >= 0:
+                shade(0, 110, width(msg) + 4, 11)
+                text(msg, 2, 112, WHITE)
+            if bar:                 # white bar filling a 50% black track along the bottom
+                shade(0, 121, 128, 7)
+                fill(2, 123, bar * 124 // 128, 3, WHITE)
             engine_draw.update()
         if sig & 2:
             unsaved = True
@@ -617,6 +784,38 @@ def play(name, game, sound):
             saved = save_flags(path, saved)
             saved_at = ticks_ms()
             unsaved = False
+        now = ticks_us()
+        p_busy += ticks_diff(now, t0)
+        p_frames += 1
+        idle = core.R[_SPARE] * 100 // tickrate
+        core.R[_SPARE] = 0
+        if idle < p_min:
+            p_min = idle
+        span = ticks_diff(now, p_start)
+        if p_reset:
+            p_reset = False
+            core.R[_PACE] = 0
+            p_start = now
+            p_frames = 0
+            p_busy = 0
+            p_min = 100
+            p_lines = ('-- FPS', '--% CPU', '--% IDLE')
+            redraw = redraw or _perf
+        elif span >= 1000000:
+            pace = core.R[_PACE]
+            core.R[_PACE] = 0
+            if not pace:
+                idle = 'N/A IDLE'
+            else:
+                idle = ('%d%% SYNC' if core.R[16] & core.Q_VBLANK else '%d%% IDLE') % p_min
+            p_lines = ('%d FPS' % ((p_frames * 1000000 + span // 2) // span),
+                       '%d%% CPU' % ((p_busy * 100 + span // 2) // span),
+                       idle)
+            p_start = now
+            p_frames = 0
+            p_busy = 0
+            p_min = 100
+            redraw = redraw or _perf
         due = ticks_add(due, 16667)
         wait = ticks_diff(due, ticks_us())
         if wait > 0:

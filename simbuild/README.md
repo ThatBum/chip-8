@@ -9,7 +9,8 @@ without a Thumby Color. Nothing needs building.
 Load the `CHIP-8` folder into the simulator and run its `main.py`. Five sample games are in `roms/`.
 
 **This copy is for the simulator only.** It is plain Python, so it runs slower than the device version and
-has no sound (the simulator has no audio). For a real Thumby Color, use the device build: `CHIP-8.zip`
+has no sound (the simulator has no audio). For the same reason the performance counter's FPS and CPU
+figures (Fn mode, A) measure your browser, not a Thumby Color; IDLE is the same as on the device. For a real Thumby Color, use the device build: `CHIP-8.zip`
 from this repository's Releases page, or CHIP-8 in the Thumby Color Arcade. The device build in turn does
 not run in the simulator.
 

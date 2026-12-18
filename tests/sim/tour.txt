@@ -14,74 +14,74 @@
 7090 hold
 8000 shot 05_3dvipermaze_map
 8100 hold menu
-8190 hold
-8600 hold down
-8690 hold
-8800 hold a
-8890 hold
-9200 shot 06_details_blinky
-9300 hold down
-11800 hold
-11900 shot 07_details_scrolled
-12000 hold a
-12090 hold
-15090 shot 08_blinky
-15100 hold left
-16600 hold
-16700 shot 09_blinky_moved
-16800 hold menu
-16890 hold
-17200 shot 10_back_in_picker
-17300 hold down
-17390 hold
-17500 hold a
-17590 hold
-17900 shot 11_details_breakout
-18000 hold a
-18090 hold
-19000 hold right
-19100 hold
-20100 hold left
-21100 hold
-21200 shot 12_breakout
-21300 hold menu
-21390 hold
-21700 hold down
-21790 hold
-21900 hold a
-21990 hold
-22300 shot 13_details_glitchghost
-22400 hold a
-22490 hold
-24490 shot 14_glitchghost_intro
-24500 hold l
-24590 hold
-26500 hold a
-26590 hold
-28500 shot 15_glitchghost_play
-28600 hold right
-29600 hold
-29700 shot 16_glitchghost_moved
-29800 hold menu
-29890 hold
-30200 hold down
-30290 hold
-30400 hold a
-30490 hold
-30800 shot 17_details_octopeg
-30900 hold a
-30990 hold
-32990 shot 18_octopeg_title
-33000 hold a
-33090 hold
-34500 hold left
-35000 hold
-35100 hold a
-35190 hold
-37200 shot 19_octopeg_ball
-37300 hold menu
-37390 hold
-37700 shot 20_picker_end
-37800 hold b
-37890 hold
-38900 end
+9200 hold
+9610 hold down
+9700 hold
+9810 hold a
+9900 hold
+10210 shot 06_details_blinky
+10310 hold down
+12810 hold
+12910 shot 07_details_scrolled
+13010 hold a
+13100 hold
+16100 shot 08_blinky
+16110 hold left
+17610 hold
+17710 shot 09_blinky_moved
+17810 hold menu
+18910 hold
+19220 shot 10_back_in_picker
+19320 hold down
+19410 hold
+19520 hold a
+19610 hold
+19920 shot 11_details_breakout
+20020 hold a
+20110 hold
+21020 hold right
+21120 hold
+22120 hold left
+23120 hold
+23220 shot 12_breakout
+23320 hold menu
+24420 hold
+24730 hold down
+24820 hold
+24930 hold a
+25020 hold
+25330 shot 13_details_glitchghost
+25430 hold a
+25520 hold
+27520 shot 14_glitchghost_intro
+27530 hold l
+27620 hold
+29530 hold a
+29620 hold
+31530 shot 15_glitchghost_play
+31630 hold right
+32630 hold
+32730 shot 16_glitchghost_moved
+32830 hold menu
+33930 hold
+34240 hold down
+34330 hold
+34440 hold a
+34530 hold
+34840 shot 17_details_octopeg
+34940 hold a
+35030 hold
+37030 shot 18_octopeg_title
+37040 hold a
+37130 hold
+38540 hold left
+39040 hold
+39140 hold a
+39230 hold
+41240 shot 19_octopeg_ball
+41340 hold menu
+42440 hold
+42750 shot 20_picker_end
+42850 hold b
+42940 hold
+43950 end

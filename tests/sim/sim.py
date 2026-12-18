@@ -59,7 +59,10 @@ def game_sleep(us):
     on = core.buzzing()         # what the bars should show
     c = core.PAL[5] if on else core.PAL[4]
     bar = bytes((c & 255, c >> 8)) * 4096
-    assert front[0][:8192] == bar and front[0][24576:] == bar, 'letterbox out of step with ST'
+    end = 32768
+    if not SIO[1] & (1 << 26):  # MENU held: the quit bar covers the bottom seven rows
+        end -= 1792
+    assert front[0][:8192] == bar and front[0][24576:end] == bar[:end - 24576], 'letterbox out of step with ST'
     indicator[on] += 1
     advance(us)
 

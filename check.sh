@@ -64,7 +64,7 @@ for step in $STEPS; do
                     grep -q 'font checks passed' "$WORK/o.txt" ;;
         romlist)    if [ -z "$ROMLIST_DIR" ]; then echo "skipped: set ROMLIST_DIR"; continue; fi
                     cp src/c8app.py src/c8core.py "$ROMLIST_DIR/" &&
-                    C8_HEAP=${C8_HEAP:-450k} sim "$ROMLIST_DIR" tests/test_romlist.py "$WORK/out" | tee "$WORK/o.txt" &&
+                    C8_HEAP=${C8_HEAP:-480k} sim "$ROMLIST_DIR" tests/test_romlist.py "$WORK/out" | tee "$WORK/o.txt" &&
                     grep -q 'rom list checks passed' "$WORK/o.txt" ;;
         tour)       install_dir && sim "$WORK/inst" tests/sim/tour.txt "$WORK/tour" | tee "$WORK/o.txt" &&
                     ! grep -q 'Error' "$WORK/o.txt" ;;
