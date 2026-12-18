@@ -1,0 +1,128 @@
+# CLAUDE.md
+
+Handoff brief for an AI agent picking up this project. `readme.md` is the technical reference (layout,
+quirks, frame loop, sound, memory, viper limits, verification record): read it first. This file covers
+what the code does not say: how releases work, the Arcade submission, the owner's preferences, and the
+tooling that lives outside this repo.
+
+## The project
+
+A CHIP-8 / S-CHIP / XO-CHIP interpreter for the Thumby Color (RP2350, MicroPython 1.24 preview + the Tiny
+Game Engine). It runs on stock firmware and on ThumbyOne. The owner is **ThatBum** (they/them), who is new
+to GitHub. Status at the time of writing (2026-12): v1.0 is finished and submitted to the Thumby Color
+Arcade; later work is small features and config/readme changes.
+
+## Architecture in one screen
+
+- `src/c8core.py`: the interpreter, no hardware access. Hot paths are `@micropython.viper`; `detect()` and
+  `reset()` are `@native`. Every viper/native function must stay under 4 KB of machine code
+  (`tools/vipercheck.py`, run by the build) because MicroPython up to 1.26 mis-assembles long branches on ARM.
+- `src/c8app.py`: picker, details page, configs, favorites, audio (DMA to the speaker PWM), game loop. Plain
+  bytecode on purpose (much smaller on disk).
+- Fn mode (in `c8app.py`): in a game, MENU held 1 s (`_HOLD`) quits to the list; a short press toggles Fn
+  mode ("Fn" top left), where no button reaches the game. In Fn mode: A = perf overlay (FPS, CPU, IDLE;
+  see the comment above `perf_draw()`), D-pad UP/DOWN = tickrate along `_LADDER` (about x1.5 steps),
+  RIGHT/LEFT = cycle palettes (the config's colours first, then Octo's six `PALETTES`). L/R are unused.
+  Tickrate and palette changes are for testing and are **never saved**. The firmware itself kills any app
+  after MENU is held 5 s, which is why quitting is a 1 s hold.
+- IDLE comes from core register `R[_SPARE]`; `R[_PACE]` records how the game kept time, which picks the
+  label (`IDLE`, `SYNC` when the vblank quirk locks it to 60 Hz, `N/A` when the game is unpaced).
+- Config `palette` names a preset (`palette_of()`, `start_palette()`); colours a config leaves out default
+  to Octo Classic.
+- `tools/simbuild.py` rewrites the source into plain Python for the Thumby Color **web simulator** (no viper,
+  buttons via `engine_io`, no sound). Output is committed in `simbuild/`. The device build does not run in
+  the simulator and the simulator copy is not the device build.
+
+## Build and test
+
+```
+pip install mpy-cross==1.24.0.post2 pillow
+python3 tools/build.py      # dist/CHIP-8/, dist/CHIP-8.zip, dist/chip8-thumby-source.zip, then simbuild/
+./check.sh                  # all steps; or ./check.sh rules quirks tour
+```
+
+- `build.py` asserts the `.mpy` header is format 6.3 for armv7emsp; mpy-cross 1.24.0.post2 reproduces the
+  shipped files byte for byte.
+- `build.py` always regenerates `simbuild/`. **Commit `simbuild/` with every source change.** Its zip has
+  fixed timestamps, so it only changes when its contents do.
+- `check.sh` needs `MPY` (desktop MicroPython 1.24+, build the unix port from micropython v1.24.0),
+  `ENGINE` (a clone of TinyCircuits/TinyCircuits-Tiny-Game-Engine) and `SUITE` (Timendus/chip8-test-suite).
+  The `romlist` step runs only with `ROMLIST_DIR` set to a folder holding a big ROM library.
+- `romlist` runs at `C8_HEAP=480k`. It was 450k; it rose because the desktop simulator compiles
+  `c8app.py` from source, which needs more heap than loading the device `.mpy`. It is not a device figure:
+  the real device had about 158 KB free with all 335 ROMs loaded.
+- The simulator's letterbox check (`tests/sim/sim.py`) trips once Fn mode is on (the "Fn" label is drawn in
+  the border), so Fn mode cannot be scripted in `tour.txt`. For an ad-hoc Fn check, copy `tests/`, replace
+  that assert with `pass`, and end the script with an `<ms> end` line.
+- `tools/armemu/` (QEMU Cortex-M4F running the real `.mpy` files) and `tools/websim/` (local WebAssembly
+  simulator) are outside `check.sh`; see their READMEs.
+- Nothing replaces the owner testing on a real device. Say what was and was not checked.
+
+## Files that must stay byte-exact
+
+- `.gitattributes` is `* -text`. `src/readme.txt` and `src/settings.txt` are **CRLF** on purpose; keep them
+  CRLF. Files the owner uploads usually arrive as LF: convert before committing.
+- `readme.txt`, `settings.txt` and the config files use two-space indents, no tabs (the owner's choice).
+
+## Release workflow
+
+1. Each batch of changes is a branch and a PR into `main` of ThatBum/chip-8. The owner merging it is the
+   approval. Run the build and checks before opening it, and commit `simbuild/`.
+2. Then a matching PR into the **`add-chip8`** branch of the owner's fork
+   ThatBum/TinyCircuits-Thumby-Color-Games, updating its `CHIP-8/` folder from `dist/CHIP-8/` plus
+   `src/arcade_description.txt`. Text files there are **LF** (the upstream repo normalizes CRLF to LF). Keep
+   `CHIP-8/arcade_title_video.mp4`, which exists only in that branch. Name the chip-8 PR in the commit message.
+3. `add-chip8` is the head of upstream PR TinyCircuits/TinyCircuits-Thumby-Color-Games#31, so merging into
+   it updates the submission. Sessions cannot attach or comment on the upstream repo (same name as the fork);
+   the owner relays reviewer comments. Never open PRs upstream without the owner's go.
+4. A "build" is a GitHub Release (vX.Y) with `CHIP-8.zip` attached. Agent sessions get 403 on tags and
+   releases, so build the zips, hand them over, and the owner publishes the release on the web. v1.0 will be
+   published once TinyCircuits approves PR 31. There is no GitHub Action.
+
+## Arcade gotchas
+
+- The Arcade's title video must be 1024x1024.
+- The Arcade download drops any file whose URL contains `.png`, `.mp4`, `.webm` or `arcade_description.txt`
+  (MicroPython-Editor `app/src/Arcade.jsx`). Never ship a needed `.png` in the game folder.
+- `arcade_description.txt` goes only to the Arcade branch: `build.py` keeps it out of `dist/CHIP-8/`,
+  `CHIP-8.zip` and `simbuild/` (`ARCADE_ONLY`). It is the only file that carries the "won't run in the
+  simulator" note; `readme.txt` has none, by decision.
+- The device folder ships five sample ROMs in `roms/`, one per platform: Breakout (CHIP-8 Classic), Glitch
+  Ghost (CHIP-8 Modern), Blinky (S-CHIP Classic), Octopeg (S-CHIP Modern), 3D Viper Maze (XO-CHIP; it
+  replaced Red October, which was too heavy for the simulator). The owner keeps Glitch Ghost for variety.
+
+## Working with the owner
+
+- The owner is new to GitHub: explain each GitHub step plainly (where to click, what a merge does).
+- The owner writes `readme.txt`, `settings.txt` and the config files by hand. Proofread them and point out
+  issues; don't rewrite their voice.
+- The owner batches changes and says when to build. Don't rebuild or release unprompted.
+- "Light & fast" is the design ethos. Save states were proposed and rejected: don't propose them again.
+- Keep the owner's real name and email out of everything public: no "Requested by" line or name in any PR
+  body, licence and Arcade author are "ThatBum", commits go out under the agent's noreply identity.
+
+## ROM validation and stress testing
+
+None of this tooling is in the repo, and the shared project folder it lives in may not survive. What is
+needed to rebuild it:
+
+- Library: 335 unique ROMs, deduplicated by SHA-1, from JohnEarnest/chip8Archive @761e3ff (104),
+  deathscreton/chip8 (`roms/SCHIP`, `roms/Chip8`), mir3z/chip8-emu (`roms`), kripod/chip8-roms (`games`),
+  plus three zips the owner uploaded: "Octojam 6-10 ROMs missing from Archive" (74), the COSMAC VIP manual
+  games (19; game 05 is 1802 code and is left out on purpose) and "CHIP-8 Classics" (43, chp8_220 GAMES +
+  SGAMES). If the zips are gone, ask the owner to upload them again.
+- Method (2026-12-16): c8core under desktop MicroPython 1.24.0 against Octo's `emulator.js` (JohnEarnest/Octo
+  @76f816c) under Node, 4 scripted inputs x 1800 frames, framebuffer CRC per frame. Pass 1 gives both sides
+  the app's own resolved settings: 330/335 exact, the 5 others are Octo halts listed in readme note 1.
+  Pass 2 compares against the Archive / chip-8/chip-8-database @6952c3f settings; its suggestions went into
+  `settings.txt`. `tools/octo_diff/` in this repo is the older Archive-only version of the same comparison.
+- Octojam 6-10 itch.io pages give each game's real Octo tickrate, quirks and colours (some run at 20000+).
+  itch.io rate-limits hard (HTTP 429): fetch slowly.
+- Stress test: all 335 ROMs with a generated config each pass `romlist` at 480k in the simulator. The CHIP-8
+  Archive's old config upload uses stale keys (`speed`, `CHIP-8`); write configs from readme note 4 instead.
+
+## Firmware references
+
+- ThumbyOne MicroPython slot: austinio7116/micropython branch `thumbyone-slot`. Stock firmware: TinyCircuits/
+  micropython branch `engine-1.24.0`. Both load `.mpy` 6.3 armv7emsp.
+- Web simulator: MicroPython "v1.18-3181" (2025-01-24) with engine commit 61bf0ca; no audio, no native emitter.
