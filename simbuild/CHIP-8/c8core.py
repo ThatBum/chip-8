@@ -44,6 +44,12 @@ _DIRTY = const(14)  # screen changed
 _MSK = const(15)    # address mask
 _Q = const(16)      # quirk flags
 _LOUD = const(17)   # the last Fx18 was longer than _BLIP ticks: only those sounds light the bars
+# For the app's performance overlay, which reads and zeroes them (see run()):
+#   _SPARE  instructions of the tickrate budget the game spent idle, summed by run()
+#   _PACE   set when the game kept time: it set or waited on the delay timer, or a frame ended early
+#           (display wait, key wait, jump to self, exit)
+_SPARE = const(18)
+_PACE = const(19)
 _BLIP = const(2)    # sounds of up to this many ticks are heard but never light the bars
 
 R = array('i', [0] * 20)
@@ -524,6 +530,10 @@ def run(n: int):
     i = r[_I]
     msk = r[_MSK]
     pf = r[_PF]
+    e = 0               # instructions left when the frame ended early (idle count)
+    w = -1              # instructions left at the first Fx07 that read a non-zero delay timer
+    p = 0               # Fx07 reads of a non-zero delay timer this frame
+    pace = 0            # see _PACE
     while n > 0:
         n -= 1
         op = (mem[pc] << 8) | mem[(pc + 1) & msk]
@@ -547,13 +557,17 @@ def run(n: int):
         elif k == 1:
             t = op & 0xFFF
             if t == pc - 2:     # jump to self: nothing left to do this frame
+                e = n
                 n = 0
+                pace = 1
             pc = t
         elif k == 13:
             r[_I] = i
             draw(op)
             if r[_Q] & Q_VBLANK:    # display wait
+                e = n
                 n = 0
+                pace = 1
         elif k == 8:
             alu(op)
         elif k == 2:
@@ -565,13 +579,23 @@ def run(n: int):
         elif k == 0:
             r[_PC] = pc
             if sys0(op):
+                e = n
                 n = 0
+                pace = 1
             pc = r[_PC] & msk
         elif k == 15:
             r[_PC] = pc
             r[_I] = i
             if misc(op):
+                e = n
                 n = 0
+                pace = 1
+            elif nn == 7 and v[x] != 0:
+                p += 1
+                if w < 0:
+                    w = n
+            elif nn == 0x15 and v[x] != 0:
+                pace = 1
             pc = r[_PC] & msk
             i = r[_I]
         elif k == 14:
@@ -612,6 +636,14 @@ def run(n: int):
                 pc = (pc + 2) & msk
     r[_PC] = pc
     r[_I] = i
+    # Idle: the rest of the frame after it ended early, or after the game started polling a
+    # running delay timer (two or more non-zero reads, so one read for animation doesn't count)
+    if p > 1:
+        e = w
+        pace = 1
+    r[_SPARE] = r[_SPARE] + e
+    if pace:
+        r[_PACE] = 1
 
 
 def frame(keys: int, ipf: int) -> int:

@@ -9,7 +9,7 @@ The device-side user documentation is `src/readme.txt`; this file is for whoever
 | Path | What |
 |---|---|
 | `src/c8core.py` | The interpreter. No hardware access, so it also runs under desktop MicroPython. Viper for the hot paths. |
-| `src/c8app.py` | Everything else: buttons, menus, config files, favorites, audio, game loop. Plain bytecode, because it is not speed critical and bytecode is much smaller on disk (6.5 KB against 17.5 KB with `@native`). |
+| `src/c8app.py` | Everything else: buttons, menus, config files, favorites, audio, game loop. Plain bytecode, because it is not speed critical and bytecode is much smaller on disk (10.5 KB against 31 KB with `@native`). |
 | `src/main.py` | A two-line header comment, `import c8app` and `c8app.main()`. The launchers set the working directory and `sys.path`. |
 | `src/readme.txt`, `src/settings.txt`, `icon.bmp` | Shipped next to the program. |
 | `src/arcade_description.txt` | The Thumby Color Arcade listing. Only goes into the Arcade submission: the build leaves it out of `dist/CHIP-8/`, `CHIP-8.zip` and `simbuild/`. |
@@ -138,7 +138,7 @@ The heap is small and MicroPython does not compact it. Two things came out of th
 - `scan()` runs `gc.collect()` every 8 games. Parsing configs leaves temporaries between the titles being kept; collecting often
   lets later titles fill the holes, so the free memory stays in large blocks (without it the largest free block fell to 2 KB).
 
-`tests/test_romlist.py` guards this (run with `C8_HEAP=450k` and the whole archive).
+`tests/test_romlist.py` guards this (run with `C8_HEAP=480k` and the whole archive; the simulator compiles `c8app.py` from source, which needs more heap than loading the device's `.mpy`).
 
 ### Viper and native code
 MicroPython up to 1.26 mis-assembles conditional branches over 4 KB on ARM (upstream bd413d3d), which hangs the device. So
@@ -148,6 +148,13 @@ every viper/native function stays under 4 KB (`tools/vipercheck.py`), and `run()
 ### Buttons
 `pad()` reads GPIO_IN directly (`0xD0000000`), with the pin table in `_PINS`. Config `keys` map buttons to keypad keys. If
 `keys` is given, only the listed buttons do anything.
+
+In a game MENU never reaches the program. Held for a second (`_HOLD`) it returns to the list, with a bar filling the
+bottom border; a shorter press toggles Fn mode ("Fn" top left), in which no button reaches the game and A toggles the
+performance overlay (FPS, CPU, IDLE; see the comment above `perf_draw()`), L/R step the tickrate down/up along
+`_LADDER` and UP/DOWN cycle the config's colours and Octo's six presets (`PALETTES`), the last two for testing and
+never saved. Colours a config does not give default to Octo Classic. IDLE comes from `R[_SPARE]`, which `run()` fills
+at no per-instruction cost. The simulator's letterbox check skips the quit bar's seven rows while MENU is held.
 
 ## Verification record
 Against Octo (see `tools/octo_diff`), with each game on the platform, quirk overrides and font that `settings.txt` and the rules in
