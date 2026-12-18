@@ -151,10 +151,10 @@ every viper/native function stays under 4 KB (`tools/vipercheck.py`), and `run()
 
 In a game MENU never reaches the program. Held for a second (`_HOLD`) it returns to the list, with a bar filling the
 bottom border; a shorter press toggles Fn mode ("Fn" top left), in which no button reaches the game and A toggles the
-performance overlay (FPS, CPU, IDLE; see the comment above `perf_draw()`), L/R step the tickrate down/up along
-`_LADDER` and UP/DOWN cycle the config's colours and Octo's six presets (`PALETTES`), the last two for testing and
+performance overlay (FPS, CPU, IDLE; see the comment above `perf_draw()`), UP/DOWN step the tickrate up/down along
+`_LADDER` and RIGHT/LEFT cycle the config's colours and Octo's six presets (`PALETTES`), the last two for testing and
 never saved. Colours a config does not give default to Octo Classic. A config's `palette` names a preset
-(`palette_of()`) that the game starts on instead of its `colors`; the config's colours stay first in the UP/DOWN list. IDLE comes from `R[_SPARE]`, which `run()` fills
+(`palette_of()`) that the game starts on instead of its `colors`; the config's colours stay first in the RIGHT/LEFT list. IDLE comes from `R[_SPARE]`, which `run()` fills
 at no per-instruction cost. The simulator's letterbox check skips the quit bar's seven rows while MENU is held.
 
 ## Verification record

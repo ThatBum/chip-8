@@ -609,11 +609,11 @@ def details(title, name):
 # bottom border meanwhile). A shorter press turns Fn mode on or off ("Fn" in the top left corner).
 # In Fn mode no button reaches the game (the game keeps running) and these work instead:
 #   A        performance overlay on/off (stays as set until the program is restarted)
-#   UP/DOWN  next/previous colour palette: the config's own colours (if it gives any), then
+#   UP/DOWN  raise/lower the tickrate one step (held: repeats). For testing: it starts from the
+#            config or the platform default each time a game starts, and is never saved.
+#   RIGHT/LEFT  next/previous colour palette: the config's own colours (if it gives any), then
 #            Octo's six presets. Not saved: each game starts on the config's "palette" preset if
 #            it names one, else on the config's colours.
-#   L/R      lower/raise the tickrate one step (held: repeats). For testing: it starts from the
-#            config or the platform default each time a game starts, and is never saved.
 # Fn mode is off at the start of each game.
 # The overlay, top right of the top border, is updated once a second:
 #   FPS   frames run per second (60 is full speed)
@@ -705,7 +705,7 @@ def play(name, game, sound):
     menu_at = -1                # ticks_ms when MENU went down; -1: not held
     fn = False                  # Fn mode
     bar = 0                     # width of the quit bar on screen
-    rep = 0                     # Fn L/R button being held for repeat, and when it next repeats
+    rep = 0                     # Fn UP/DOWN button being held for repeat, and when it next repeats
     rep_at = 0
     msg = ''                    # shown bottom left until msg_until (ticks_ms); -1: nothing shown
     msg_until = -1
@@ -744,21 +744,21 @@ def play(name, game, sound):
             if hit & A:
                 _perf = not _perf
                 redraw = True
-            if hit & (UP | DOWN):
-                pal_i = (pal_i + (1 if hit & UP else -1)) % len(pals)
+            if hit & (LEFT | RIGHT):
+                pal_i = (pal_i + (1 if hit & RIGHT else -1)) % len(pals)
                 use_palette(pals[pal_i][1])
                 msg = 'PALETTE ' + pals[pal_i][0]
                 msg_until = ticks_add(ticks_ms(), 2000)
                 redraw = True
-            if hit & (L | R):
-                rep = hit & (L | R)
+            if hit & (UP | DOWN):
+                rep = hit & (UP | DOWN)
                 rep_at = ticks_add(ticks_ms(), 400)
                 step = rep
             elif rep and b & rep and ticks_diff(ticks_ms(), rep_at) >= 0:
                 rep_at = ticks_add(ticks_ms(), 120)
                 step = rep
             if step:
-                t = tick_step(tickrate, step & R)
+                t = tick_step(tickrate, step & UP)
                 if t != tickrate:
                     tickrate = t
                     p_reset = True      # the overlay measures afresh from the end of this frame
