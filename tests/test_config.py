@@ -72,4 +72,29 @@ assert tickrate_of({'tickrate': 10 ** 9}, XO) == 100000
 for bad in (0, -5, 'fast', None, [3]):
     assert tickrate_of({'tickrate': bad}, SC) == 30, bad
 assert tickrate_of({'speed': 500}, XO) == 1000, 'the old "speed" key is ignored'
+
+# palette: a preset by name (any case, spaces optional) wins over "colors"; the Fn list still offers both
+assert [palette_of({'palette': t}) for t in ('octoclassic', 'lcd', 'hotdog', 'gray', 'cga0', 'cga1')] == [0, 1, 2, 3, 4, 5]
+assert palette_of({'palette': 'Hot Dog'}) == 2 and palette_of({'palette': 'CGA1'}) == 5
+for bad in ('nonsense', 'cga', '', 3, None, True, ['lcd']):
+    assert palette_of({'palette': bad}) == -1, bad
+assert palette_of({}) == -1
+
+
+def rgb(v):
+    return (v >> 8 & 0xF800) | (v >> 5 & 0x07E0) | (v >> 3 & 0x1F)
+
+
+for pf in (0, 1, 2):
+    pals, i = start_palette({}, pf)
+    assert pals is PALETTES and i == 0 and list(core.PAL) == [rgb(v) for v in PALETTES[0][1]]
+    pals, i = start_palette({'palette': 'gray'}, pf)
+    assert pals is PALETTES and i == 3 and list(core.PAL) == [rgb(v) for v in PALETTES[3][1]]
+    own = {'colors': {'background': '#112233'}}
+    pals, i = start_palette(own, pf)
+    assert len(pals) == 7 and pals[0][0] == 'Config' and i == 0 and core.PAL[0] == rgb(0x112233)
+    pals, i = start_palette(dict(own, palette='cga1'), pf)
+    assert len(pals) == 7 and pals[i][0] == 'CGA 1' and list(core.PAL) == [rgb(v) for v in PALETTES[5][1]]
+    pals, i = start_palette(dict(own, palette='bogus'), pf)
+    assert len(pals) == 7 and i == 0 and core.PAL[0] == rgb(0x112233)
 print('config checks passed')
