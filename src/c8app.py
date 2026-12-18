@@ -304,6 +304,29 @@ def set_palette(cfg, pf):
     return pal if given else None
 
 
+def palette_of(cfg):
+    """The preset the config's "palette" names (its name, any case, spaces optional), as an index
+    into PALETTES, else -1."""
+    t = str(cfg.get('palette')).lower().replace(' ', '')
+    for i in range(len(PALETTES)):
+        if PALETTES[i][0].lower().replace(' ', '') == t:
+            return i
+    return -1
+
+
+def start_palette(cfg, pf):
+    """Sets the colours a game starts with. Returns the Fn mode palette list (the config's colours
+    first, if it gives any, then the presets) and the index of the one in use."""
+    own = set_palette(cfg, pf)
+    pals = PALETTES if own is None else (('Config', own),) + PALETTES
+    i = palette_of(cfg)
+    if i < 0:
+        return pals, 0
+    i += len(pals) - len(PALETTES)      # a named preset wins over the config's colours
+    use_palette(pals[i][1])
+    return pals, i
+
+
 # default instructions per frame, per platform (same order as PLATFORMS)
 _TICKS = (15, 15, 30, 100, 1000)
 
@@ -587,7 +610,8 @@ def details(title, name):
 # In Fn mode no button reaches the game (the game keeps running) and these work instead:
 #   A        performance overlay on/off (stays as set until the program is restarted)
 #   UP/DOWN  next/previous colour palette: the config's own colours (if it gives any), then
-#            Octo's six presets. For testing: back to the config's colours at each game start.
+#            Octo's six presets. Not saved: each game starts on the config's "palette" preset if
+#            it names one, else on the config's colours.
 #   L/R      lower/raise the tickrate one step (held: repeats). For testing: it starts from the
 #            config or the platform default each time a game starts, and is never saved.
 # Fn mode is off at the start of each game.
@@ -660,9 +684,7 @@ def play(name, game, sound):
     size, plat, cfg = game
     pf = _SET[plat]
     core.reset(pf, size, ticks_us(), quirks_of(cfg, plat), font_of(cfg, plat))     # the ROM is already in core.MEM
-    own = set_palette(cfg, pf)
-    pals = PALETTES if own is None else (('Config', own),) + PALETTES
-    pal_i = 0
+    pals, pal_i = start_palette(cfg, pf)
     table = key_table(cfg)
     tickrate = tickrate_of(cfg, plat)
     path = ROMS + '/' + name + '.sav'
