@@ -213,7 +213,7 @@ Sample config file:
   "keys": {
     "left": 7,
     "right": 9,
-    "l": 7, 
+    "l": 7,
     "r": 9
   },
   "colors": {

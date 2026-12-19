@@ -108,15 +108,15 @@ List of known games that require quirks set:
   8min                      |"clip": true
   Akahad                    |"clip": true
   AKIR8                     |"clip": true
-  Beware of Sn8k!           |"loadstore": true, "clip": true
+  Beware of Sn8k!           |"clip": true, "loadstore": true
   Binding of COSMAC, The    |"clip": true
   C8SALT logo               |"jump": false
-  Clostro                   |"shift": true, "clip": true
-  Collision Course          |"shift": true, "loadstore": true,
-                            |"logic": false, "vblank": false
-  Dodge Catch Shoot         |"loadstore": true, "clip": true
-  Fest                      |"shift": true, "loadstore": true,
-                            |"clip": true, "jump": true
+  Clostro                   |"clip": true, "shift": true
+  Collision Course          |"loadstore": true, "logic": false,
+                            |"shift": true, "vblank": false
+  Dodge Catch Shoot         |"clip": true, "loadstore": true
+  Fest                      |"clip": true, "jump": true,
+                            |"loadstore": true, "shift": true
   H8 2: Carry Flag          |"clip": true
   Octo Space Program        |"clip": true
   Octoma                    |"loadstore": true
