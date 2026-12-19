@@ -77,10 +77,12 @@ python3 tools/build.py      # dist/CHIP-8/, dist/CHIP-8.zip, dist/chip8-thumby-s
    `src/` since 2026-12-19). Text files there are **LF** (the upstream repo normalizes CRLF to LF). Name the
    chip-8 PR in the commit message.
 3. `add-chip8` is the head of the upstream submission PR in TinyCircuits/TinyCircuits-Thumby-Color-Games,
-   so merging into it updates the submission. It was PR 31 until 2026-12-19, when deleting the branch
-   closed it and it was resubmitted. **Never delete or force-push `add-chip8`.** Sessions cannot attach or
-   comment on the upstream repo (same name as the fork): give the owner a prefilled compare link, and the
-   owner relays reviewer comments. Never open PRs upstream without the owner's go.
+   so merging into it updates the submission. Deleting the branch closes that PR (PR 31 was closed that way on
+   2026-12-19 and reopened), so **don't delete or force-push `add-chip8` while its PR is open**.
+   Once TinyCircuits merges it, the branch is disposable: later Arcade updates go on a fresh branch from
+   the upstream `main`, with a new upstream PR. Sessions cannot attach or comment on the upstream repo (same
+   name as the fork): give the owner a prefilled compare link, and the owner relays reviewer comments.
+   Never open PRs upstream without the owner's go.
 4. A "build" is a GitHub Release (vX.Y) with `CHIP-8.zip` attached. Agent sessions get 403 on tags and
    releases, so build the zips, hand them over, and the owner publishes the release on the web. v1.0 will be
    published once TinyCircuits approves the Arcade PR. There is no GitHub Action.
