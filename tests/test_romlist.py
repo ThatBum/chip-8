@@ -28,19 +28,6 @@ assert not failed, 'could not read %d of %d: %s' % (len(failed), len(games), fai
 # a missing file and an empty file are reported, not raised
 assert read_rom('no-such-file.ch8') == (0, 'Could not read ROM.')
 
-# reset() with the ROM already in memory gives exactly the machine that reset() with the bytes gives
-for name in ('br8kout.ch8', 'snake.ch8', 'chickenScratch.ch8', '1dcell.ch8'):
-    n, error = read_rom(name)
-    assert not error, name
-    with open(ROMS + '/' + name, 'rb') as f:
-        data = f.read()
-    for pf in (0, 1, 2):
-        core.reset(pf, n, 99)
-        a = (binascii.crc32(core.MEM), list(core.R), binascii.crc32(core.FB), bytes(core.V))
-        core.reset(pf, data, 99)
-        b = (binascii.crc32(core.MEM), list(core.R), binascii.crc32(core.FB), bytes(core.V))
-        assert a == b, (name, pf)
-        read_rom(name)          # reset(bytes) wrote the same bytes, but keep MEM as read_rom leaves it
 # a big ROM leaves nothing of the previous, longer one behind
 read_rom('skyward.ch8')
 n, error = read_rom('1dcell.ch8')

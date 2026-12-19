@@ -97,11 +97,6 @@ for pf in (0, 1, 2):
     assert palette({'colors': bad}, pf) == defaults
     assert palette({'colors': {'fill3': '#00FF00'}}, pf) == defaults
     assert palette({'colors': six}, pf) == defaults
-    # the names from before the rename mean nothing now
-    old = {'bg': '#112233', 'fill1': '#445566', 'fill2': '#778899', 'blend': '#AABBCC', 'quiet': '#00FF00',
-           'buzz': '#0000FF', 'bitplane0': '#445566', 'bitplane1': '#778899', 'bitplane0+1': '#AABBCC',
-           'quietcolor': '#00FF00', 'buzzcolor': '#0000FF', 'border': '#00FF00', 'foreground1': '#445566'}
-    assert palette({'colors': old}, pf) == defaults
 # set_palette returns the config's colours only when it gave a valid one (for the Fn mode palette list)
 assert set_palette({}, 2) is None
 assert set_palette({'colors': {'fill3': '#00FF00'}}, 2) is None

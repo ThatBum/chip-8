@@ -1,10 +1,14 @@
-# Two Octo behaviours the core follows on purpose (see readme.md, note 1):
-#   - EX9E/EXA1 with a register above 15 names no key: EX9E never skips, EXA1 always does.
-#   - The small font lives at address 0 and the big one at 0x50, as in Octo.
+# Core behaviours checked with tiny hand-made programs:
+#   - EX9E/EXA1 with a register above 15 names no key: EX9E never skips, EXA1 always does (Octo's rule,
+#     readme.md note 1).
+#   - The small font lives at address 0 and the big one at 0x50, as in Octo. reset() clears the call stack.
+#   - reset() with the ROM already in memory, as the app does it, equals reset() with the bytes.
+#   - FX75/FX85 flag registers and their save signal; the perf counter registers behind IDLE.
 #   micropython tests/test_rules.py <src dir>
 import sys
 sys.path.insert(0, sys.argv[1] if len(sys.argv) > 1 else 'src')
 import c8core as core
+import binascii
 
 
 def run(rom, keys=0, pf=0, frames=2):
@@ -48,4 +52,52 @@ for pf in (0, 1, 2):
     assert not any(core.STK), (pf, 'reset() leaves no old return addresses')
     core.frame(0, 1)
     assert core.R[0] == 0, (pf, '00EE with nothing pushed reads a cleared entry', core.R[0])
+# reset() with the ROM already in memory (what the app does) gives exactly the machine that
+# reset() with the bytes gives (what every other test does), for each sample game
+import os
+roms = (sys.argv[1] if len(sys.argv) > 1 else 'src') + '/roms'
+for name in sorted(os.listdir(roms)):
+    if name.endswith('.json'):
+        continue
+    with open(roms + '/' + name, 'rb') as f:
+        data = f.read()
+    for pf in (0, 1, 2):
+        core.MEM[0x200:0x200 + len(data)] = data
+        core.reset(pf, len(data), 99)
+        a = (binascii.crc32(core.MEM), list(core.R), binascii.crc32(core.FB), bytes(core.V))
+        core.reset(pf, data, 99)
+        b = (binascii.crc32(core.MEM), list(core.R), binascii.crc32(core.FB), bytes(core.V))
+        assert a == b, (name, pf)
+
+# FX75 / FX85: the flag registers the app saves to foo.ch8.sav (S-CHIP and XO-CHIP only)
+for pf in (1, 2):
+    # V0..V2 = 7, 8, 9; F275 (save, raises signal 2); then clear V0..V2 and F285 (load)
+    core.reset(pf, bytes([0x60, 7, 0x61, 8, 0x62, 9, 0xF2, 0x75, 0x60, 0, 0x61, 0, 0x62, 0, 0xF2, 0x85, 0x12, 0x10]), 1)
+    sig = core.frame(0, 4)
+    assert sig & 2 and bytes(core.FLAGS[:4]) == b'\x07\x08\x09\x00', (pf, 'F275 stores V0..V2 and signals', sig)
+    assert core.frame(0, 20) & 2 == 0, (pf, 'F285 alone raises no save signal')
+    assert bytes(core.V[:3]) == b'\x07\x08\x09', (pf, 'F285 loads them back')
+    core.reset(pf, bytes([0x12, 0x00]), 1)
+    assert not any(core.FLAGS), (pf, 'reset() clears the flags; the app loads the .sav after it')
+core.reset(0, bytes([0x60, 7, 0xF0, 0x75, 0x12, 0x04]), 1)
+assert core.frame(0, 4) & 2 == 0 and not any(core.FLAGS), 'CHIP-8 has no FX75'
+
+# Perf counter registers (Fn mode IDLE): R[18] sums idle instructions, R[19] says the game kept time
+SPARE, PACE = 18, 19
+for pf in (0, 1, 2):
+    # busy loop: never idle, unpaced (N/A IDLE)
+    core.reset(pf, bytes([0x70, 0x01, 0x12, 0x00]), 1, 0)
+    for _ in range(5):
+        core.frame(0, 100)
+    assert core.R[SPARE] == 0 and core.R[PACE] == 0, (pf, 'busy loop', core.R[SPARE], core.R[PACE])
+    # DT := 30 then poll it until it runs out: idle, paced
+    core.reset(pf, bytes([0x60, 30, 0xF0, 0x15, 0xF1, 0x07, 0x31, 0x00, 0x12, 0x04, 0x12, 0x00]), 1, 0)
+    for _ in range(5):
+        core.frame(0, 100)
+    assert core.R[SPARE] > 0 and core.R[PACE] == 1, (pf, 'delay timer wait', core.R[SPARE], core.R[PACE])
+    # vblank quirk: one sprite per frame ends the frame early: idle, paced
+    core.reset(pf, bytes([0xD0, 0x01, 0x12, 0x00]), 1, core.Q_VBLANK)
+    for _ in range(5):
+        core.frame(0, 100)
+    assert core.R[SPARE] > 0 and core.R[PACE] == 1, (pf, 'vblank', core.R[SPARE], core.R[PACE])
 print('core rules checks passed')

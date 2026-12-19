@@ -19,6 +19,8 @@
 #   indicator   sound indicator bars follow the sound timer like Octo's            (tests/test_indicator.py)
 #   favorites   favorites list: order, saving, pruning                             (tests/test_favorites.py)
 #   favtour     favorites on screen, checked from screenshots                      (tests/sim/tour_favs.txt)
+#   fntour      Fn mode: label, perf counter, palette, tickrate, hold to quit      (tests/sim/tour_fn.txt)
+#   files       readme/settings format and names, sample configs                   (tests/test_files.py)
 #   fonts       the four fonts: memory contents and Fx29/Fx30 (tests/test_fonts.py)
 #   quirks      each of the seven quirk flags, both states, all three instruction sets (tests/test_quirks.py)
 #   rules       key-test rule (register above 15) and font address, as in Octo   (tests/test_rules.py)
@@ -28,7 +30,7 @@
 #   portable    the web simulator's plain Python core against the device core      (tests/test_portable.py)
 cd "$(dirname "$0")"
 MPY=${MPY:-micropython}
-STEPS=${*:-vipercheck build suite indicator favorites favtour config rules quirks fonts romlist tour portable}
+STEPS=${*:-vipercheck build files suite indicator favorites favtour fntour config rules quirks fonts romlist tour portable}
 WORK=$(mktemp -d -t c8check-XXXXXX)
 failed=()
 
@@ -54,6 +56,9 @@ for step in $STEPS; do
                     grep -q 'favorites checks passed' "$WORK/o.txt" ;;
         favtour)    install_dir && sim "$WORK/inst" tests/sim/tour_favs.txt "$WORK/out" >/dev/null &&
                     python3 tests/check_favs_tour.py "$WORK/out" ;;
+        fntour)     install_dir && sim "$WORK/inst" tests/sim/tour_fn.txt "$WORK/out" >/dev/null &&
+                    python3 tests/check_fn_tour.py "$WORK/out" ;;
+        files)      python3 tests/test_files.py src ;;
         config) install_dir && sim "$WORK/inst" tests/test_config.py "$WORK/out" | tee "$WORK/o.txt" &&
                     grep -q 'config checks passed' "$WORK/o.txt" ;;
         rules)      "$MPY" tests/test_rules.py src | tee "$WORK/o.txt" &&

@@ -51,9 +51,12 @@ python3 tools/build.py      # dist/CHIP-8/, dist/CHIP-8.zip, dist/chip8-thumby-s
 - `romlist` runs at `C8_HEAP=480k`. It was 450k; it rose because the desktop simulator compiles
   `c8app.py` from source, which needs more heap than loading the device `.mpy`. It is not a device figure:
   the real device had about 158 KB free with all 335 ROMs loaded.
-- The simulator's letterbox check (`tests/sim/sim.py`) trips once Fn mode is on (the "Fn" label is drawn in
-  the border), so Fn mode cannot be scripted in `tour.txt`. For an ad-hoc Fn check, copy `tests/`, replace
-  that assert with `pass`, and end the script with an `<ms> end` line.
+- The simulator's letterbox check (`tests/sim/sim.py`) only looks at rows 29-31 and 96-109, the border rows
+  no overlay draws on, so Fn mode can be scripted: `tests/sim/tour_fn.txt` (step `fntour`) does, and
+  `tests/check_fn_tour.py` checks its screenshots.
+- `tests/test_files.py` (step `files`) checks readme.txt and settings.txt stay CRLF/ASCII/no tabs, that
+  settings.txt's quirk and font tables use names the app knows, and that every sample config is valid.
+  Run it on the owner's hand-edited files before committing them.
 - `tools/armemu/` (QEMU Cortex-M4F running the real `.mpy` files) and `tools/websim/` (local WebAssembly
   simulator) are outside `check.sh`; see their READMEs.
 - Nothing replaces the owner testing on a real device. Say what was and was not checked.
