@@ -153,8 +153,8 @@ In a game MENU never reaches the program. Held for a second (`_HOLD`) it returns
 bottom border; a shorter press toggles Fn mode ("Fn" top left), in which no button reaches the game and A toggles the
 performance overlay (FPS, CPU, IDLE; see the comment above `perf_draw()`), UP/DOWN step the tickrate up/down along
 `_LADDER` and RIGHT/LEFT cycle the config's colours and Octo's six presets (`PALETTES`), the last two for testing and
-never saved. Colours a config does not give default to Octo Classic. A config's `palette` names a preset
-(`palette_of()`) that the game starts on instead of its `colors`; the config's colours stay first in the RIGHT/LEFT list. IDLE comes from `R[_SPARE]`, which `run()` fills
+never saved. A config's `palette` names a preset (`palette_of()`), else Octo Classic; its `colors` override that
+preset one colour at a time (`start_palette()`), and that mix comes first in the RIGHT/LEFT list, before the six presets as they are. IDLE comes from `R[_SPARE]`, which `run()` fills
 at no per-instruction cost. The simulator's letterbox check looks only at the border rows no overlay uses (29-31 and 96-109), so the Fn tour (`tests/sim/tour_fn.txt`) can run with it on.
 
 ## Verification record

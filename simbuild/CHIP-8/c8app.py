@@ -278,13 +278,13 @@ def use_palette(colors):
         core.PAL[i] = rgb565(colors[i])
 
 
-def set_palette(cfg, pf):
-    """Load the config's colours over Octo Classic. Returns them if the config gave any (for
-    the Fn mode palette list), else None."""
+def set_palette(cfg, pf, base=PALETTES[0][1]):
+    """Load the config's colours over base (Octo Classic, or the config's "palette" preset).
+    Returns the result if the config gave any colour (for the Fn mode palette list), else None."""
     colors = cfg.get('colors')
     if not isinstance(colors, dict):
         colors = {}
-    pal = list(PALETTES[0][1])
+    pal = list(base)
     given = False
     for i, name in enumerate(_NAMES_PAL):
         # the two second-bitplane colors only apply to XO-CHIP
@@ -311,16 +311,14 @@ def palette_of(cfg):
 
 
 def start_palette(cfg, pf):
-    """Sets the colours a game starts with. Returns the Fn mode palette list (the config's colours
-    first, if it gives any, then the presets) and the index of the one in use."""
-    own = set_palette(cfg, pf)
-    pals = PALETTES if own is None else (('Config', own),) + PALETTES
+    """Sets the colours a game starts with: the config's "palette" preset (else Octo Classic) with
+    the config's colours over it. Returns the Fn mode palette list (that mix first, if the config
+    gives any colour, then the six presets, unchanged) and the index of the one in use."""
     i = palette_of(cfg)
-    if i < 0:
-        return pals, 0
-    i += len(pals) - len(PALETTES)      # a named preset wins over the config's colours
-    use_palette(pals[i][1])
-    return pals, i
+    own = set_palette(cfg, pf, PALETTES[i if i >= 0 else 0][1])
+    if own is not None:
+        return (('Config', own),) + PALETTES, 0
+    return PALETTES, i if i >= 0 else 0
 
 
 # default instructions per frame, per platform (same order as PLATFORMS)
@@ -559,9 +557,9 @@ def details(title, name):
 #   A        performance overlay on/off (stays as set until the program is restarted)
 #   UP/DOWN  raise/lower the tickrate one step (held: repeats). For testing: it starts from the
 #            config or the platform default each time a game starts, and is never saved.
-#   RIGHT/LEFT  next/previous colour palette: the config's own colours (if it gives any), then
-#            Octo's six presets. Not saved: each game starts on the config's "palette" preset if
-#            it names one, else on the config's colours.
+#   RIGHT/LEFT  next/previous colour palette: the config's own (its "palette" preset, or Octo
+#            Classic, with its colours over it; only if it gives any colour), then Octo's six
+#            presets as they are. Not saved: each game starts on the config's own palette.
 # Fn mode is off at the start of each game.
 # The overlay, top right of the top border, is updated once a second:
 #   FPS   frames run per second (60 is full speed)
