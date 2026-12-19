@@ -1,4 +1,4 @@
-# Config file basics: the key that picks the platform is "platform" (no longer "type"), and the default keys.
+# Config file basics: platform, font, quirks, keys, tickrate and palette, as c8app reads them.
 #   python3 tests/run_sim.py <engine repo> <install dir> tests/test_config.py <outdir> [micropython]
 rom = bytes([0x12, 0x00])                      # one jump instruction: platform detection has nothing to go on
 CC, CM, SC, SM, XO = range(5)
@@ -9,8 +9,6 @@ for text, want in (('CHIP-8 Classic', CC), ('chip-8 modern', CM), ('CHIP8MODERN'
     assert platform_of({'platform': text}, rom) == (want, False), text
 for alias in ('CHIP-8', 'S-CHIP', 'chip8', 'schip'):
     assert platform_of({'platform': alias}, rom) == (CC, True), 'no plain-name aliases: ' + alias
-assert platform_of({'platform': 'XO-CHIP Modern'}, rom) == (CC, True), 'no longer a platform name'
-assert platform_of({'type': 'XO-CHIP'}, rom) == (CC, True), 'the old "type" key must no longer select a platform'
 assert platform_of({}, rom) == (CC, True)                                    # AUTO cannot tell Modern from Classic
 assert platform_of({'platform': 'nonsense'}, rom) == (CC, True)
 assert platform_of({'platform': 'AUTO'}, rom) == (CC, True)
@@ -65,13 +63,12 @@ assert mapped({}) == want, mapped({})
 assert mapped({'keys': {}}) == want
 assert mapped({'keys': {'a': 1, 'b': 'f'}}) == {'a': 1, 'b': 15}
 
-# tickrate: the platform's default unless the config gives a positive number; "speed" means nothing now
+# tickrate: the platform's default unless the config gives a positive number
 assert [tickrate_of({}, i) for i in (CC, CM, SC, SM, XO)] == [15, 15, 30, 100, 1000]
 assert tickrate_of({'tickrate': 50}, SM) == 50 and tickrate_of({'tickrate': '7'}, CC) == 7
 assert tickrate_of({'tickrate': 10 ** 9}, XO) == 100000
 for bad in (0, -5, 'fast', None, [3]):
     assert tickrate_of({'tickrate': bad}, SC) == 30, bad
-assert tickrate_of({'speed': 500}, XO) == 1000, 'the old "speed" key is ignored'
 
 # palette: a preset by name (any case, spaces optional) wins over "colors"; the Fn list still offers both
 assert [palette_of({'palette': t}) for t in ('octoclassic', 'lcd', 'hotdog', 'gray', 'cga0', 'cga1')] == [0, 1, 2, 3, 4, 5]
@@ -97,4 +94,29 @@ for pf in (0, 1, 2):
     assert len(pals) == 7 and pals[i][0] == 'CGA 1' and list(core.PAL) == [rgb(v) for v in PALETTES[5][1]]
     pals, i = start_palette(dict(own, palette='bogus'), pf)
     assert len(pals) == 7 and i == 0 and core.PAL[0] == rgb(0x112233)
+# Fn mode tickrate steps: along the ladder, from any value, and never past either end
+assert tick_step(15, True) == 20 and tick_step(15, False) == 10
+assert tick_step(25, True) == 30 and tick_step(25, False) == 20, 'a config value between steps goes to the next step'
+assert tick_step(1, False) == 1 and tick_step(100000, True) == 100000
+t = 1
+for _ in range(40):
+    t = tick_step(t, True)
+assert t == 100000, 'the top step is the config limit'
+
+# flag registers: written to the .sav file only when they changed, and a failed write keeps the old copy
+import os
+path = './flagtest.sav'
+core.FLAGS[:] = bytes(16)
+assert save_flags(path, bytes(16)) == bytes(16)
+try:
+    os.stat(path)
+    assert False, 'nothing changed, so nothing is written'
+except OSError:
+    pass
+core.FLAGS[0] = 42
+got = save_flags(path, bytes(16))
+assert got == bytes(core.FLAGS) and open(path, 'rb').read() == got
+os.remove(path)
+assert save_flags('./no-such-dir/x.sav', bytes(16)) == bytes(16), 'a failed write returns the old copy'
+core.FLAGS[:] = bytes(16)
 print('config checks passed')

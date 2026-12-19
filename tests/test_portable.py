@@ -27,8 +27,6 @@ def state(core):
     w, h = core.R[5], core.R[6]
     return (w, h, _sum(core.FB[:w * h]), _sum(core.MEM), list(core.R), bytes(core.V), list(core.STK))
 def case(core, rom, pf, quirks, frames, ipf):
-    for i in range(len(core.STK)):     # reset() clears the call stack only from 2026-12-16 on;
-        core.STK[i] = 0                # this keeps older builds comparable
     core.reset(pf, rom, 1234, -1 if quirks is None else quirks, 0 if quirks is None else 1 if quirks == 0 else 3)
     keys = 0
     for f in range(frames):

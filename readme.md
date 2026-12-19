@@ -50,7 +50,7 @@ MPY=/path/to/micropython ENGINE=/path/to/TinyCircuits-Tiny-Game-Engine SUITE=/pa
 ./check.sh suite favorites          # or only some steps
 ```
 
-Steps: `vipercheck`, `build`, `suite`, `indicator`, `favorites`, `favtour`, `config`, `rules`, `quirks`, `fonts`, `romlist`, `tour`. The header of
+Steps: `vipercheck`, `build`, `files`, `suite`, `indicator`, `favorites`, `favtour`, `fntour`, `config`, `rules`, `quirks`, `fonts`, `romlist`, `tour`, `portable`. The header of
 `check.sh` says what each one covers and which script it runs; each of those scripts can be run on its own.
 
 - **Simulator** (`tests/sim/sim.py`, driven by `tests/run_sim.py`): runs the real `c8app.py` on desktop MicroPython with
@@ -155,7 +155,7 @@ performance overlay (FPS, CPU, IDLE; see the comment above `perf_draw()`), UP/DO
 `_LADDER` and RIGHT/LEFT cycle the config's colours and Octo's six presets (`PALETTES`), the last two for testing and
 never saved. Colours a config does not give default to Octo Classic. A config's `palette` names a preset
 (`palette_of()`) that the game starts on instead of its `colors`; the config's colours stay first in the RIGHT/LEFT list. IDLE comes from `R[_SPARE]`, which `run()` fills
-at no per-instruction cost. The simulator's letterbox check skips the quit bar's seven rows while MENU is held.
+at no per-instruction cost. The simulator's letterbox check looks only at the border rows no overlay uses (29-31 and 96-109), so the Fn tour (`tests/sim/tour_fn.txt`) can run with it on.
 
 ## Verification record
 Against Octo (see `tools/octo_diff`), with each game on the platform, quirk overrides and font that `settings.txt` and the rules in
