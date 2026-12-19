@@ -70,7 +70,8 @@ assert tickrate_of({'tickrate': 10 ** 9}, XO) == 100000
 for bad in (0, -5, 'fast', None, [3]):
     assert tickrate_of({'tickrate': bad}, SC) == 30, bad
 
-# palette: a preset by name (any case, spaces optional) wins over "colors"; the Fn list still offers both
+# palette: a preset by name (any case, spaces optional); "colors" override it one by one, and the
+# mix gets its own first slot in the Fn list, before the six presets (left unchanged)
 assert [palette_of({'palette': t}) for t in ('octoclassic', 'lcd', 'hotdog', 'gray', 'cga0', 'cga1')] == [0, 1, 2, 3, 4, 5]
 assert palette_of({'palette': 'Hot Dog'}) == 2 and palette_of({'palette': 'CGA1'}) == 5
 for bad in ('nonsense', 'cga', '', 3, None, True, ['lcd']):
@@ -91,7 +92,18 @@ for pf in (0, 1, 2):
     pals, i = start_palette(own, pf)
     assert len(pals) == 7 and pals[0][0] == 'Config' and i == 0 and core.PAL[0] == rgb(0x112233)
     pals, i = start_palette(dict(own, palette='cga1'), pf)
-    assert len(pals) == 7 and pals[i][0] == 'CGA 1' and list(core.PAL) == [rgb(v) for v in PALETTES[5][1]]
+    assert len(pals) == 7 and pals[0][0] == 'Config' and i == 0 and pals[1:] == PALETTES
+    assert list(core.PAL) == [rgb(0x112233)] + [rgb(v) for v in PALETTES[5][1][1:]]
+    # Octoma: CGA 1 with a black bordersound
+    pals, i = start_palette({'palette': 'cga1', 'colors': {'bordersound': '#000000'}}, pf)
+    assert i == 0 and list(pals[0][1]) == list(PALETTES[5][1][:5]) + [0]
+    assert list(core.PAL) == [rgb(v) for v in PALETTES[5][1][:5]] + [0]
+    # colours that do not apply on this platform leave the preset as it is
+    pals, i = start_palette({'palette': 'lcd', 'colors': {'foreground2': '#00FF00'}}, pf)
+    if pf == 2:
+        assert len(pals) == 7 and core.PAL[2] == rgb(0x00FF00) and core.PAL[1] == rgb(PALETTES[1][1][1])
+    else:
+        assert pals is PALETTES and i == 1 and list(core.PAL) == [rgb(v) for v in PALETTES[1][1]]
     pals, i = start_palette(dict(own, palette='bogus'), pf)
     assert len(pals) == 7 and i == 0 and core.PAL[0] == rgb(0x112233)
 # Fn mode tickrate steps: along the ladder, from any value, and never past either end

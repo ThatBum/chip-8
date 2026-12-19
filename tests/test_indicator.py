@@ -103,5 +103,7 @@ assert set_palette({'colors': {'fill3': '#00FF00'}}, 2) is None
 assert set_palette({'colors': {'foreground2': '#00FF00'}}, 0) is None     # ignored outside XO-CHIP
 got = set_palette({'colors': {'background': '#112233'}}, 0)
 assert got[0] == 0x112233 and got[1:] == list(PALETTES[0][1][1:]), got
+got = set_palette({'colors': {'background': '#112233'}}, 0, PALETTES[3][1])     # over a preset
+assert got[0] == 0x112233 and got[1:] == list(PALETTES[3][1][1:]), got
 assert len(PALETTES) == 6 and PALETTES[0][0] == 'Octo Classic'
 print('indicator checks passed')
