@@ -12,7 +12,7 @@ The device-side user documentation is `src/readme.txt`; this file is for whoever
 | `src/c8app.py` | Everything else: buttons, menus, config files, favorites, audio, game loop. Plain bytecode, because it is not speed critical and bytecode is much smaller on disk (10.5 KB against 31 KB with `@native`). |
 | `src/main.py` | A two-line header comment, `import c8app` and `c8app.main()`. The launchers set the working directory and `sys.path`. |
 | `src/readme.txt`, `src/settings.txt`, `icon.bmp` | Shipped next to the program. |
-| `src/arcade_description.txt` | The Thumby Color Arcade listing. Only goes into the Arcade submission: the build leaves it out of `dist/CHIP-8/`, `CHIP-8.zip` and `simbuild/`. |
+| `src/arcade_description.txt`, `src/arcade_title_video.mp4` | The Thumby Color Arcade listing and its 1024x1024 title video. Only go into the Arcade submission: the build leaves them out of `dist/CHIP-8/`, `CHIP-8.zip` and `simbuild/`, and the video out of the source zip. |
 | `tools/build.py` | Compiles `c8app.mpy` and `c8core.mpy`, builds `dist/CHIP-8/` and the zips, then runs `tools/simbuild.py`. |
 | `license.txt` | MIT licence. The build copies it into the device folder and the source zip. |
 | `tools/vipercheck.py` | Fails if a viper/native function reaches 4 KB of machine code. |

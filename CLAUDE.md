@@ -73,23 +73,27 @@ python3 tools/build.py      # dist/CHIP-8/, dist/CHIP-8.zip, dist/chip8-thumby-s
    approval. Run the build and checks before opening it, and commit `simbuild/`.
 2. Then a matching PR into the **`add-chip8`** branch of the owner's fork
    ThatBum/TinyCircuits-Thumby-Color-Games, updating its `CHIP-8/` folder from `dist/CHIP-8/` plus
-   `src/arcade_description.txt`. Text files there are **LF** (the upstream repo normalizes CRLF to LF). Keep
-   `CHIP-8/arcade_title_video.mp4`, which exists only in that branch. Name the chip-8 PR in the commit message.
-3. `add-chip8` is the head of upstream PR TinyCircuits/TinyCircuits-Thumby-Color-Games#31, so merging into
-   it updates the submission. Sessions cannot attach or comment on the upstream repo (same name as the fork);
-   the owner relays reviewer comments. Never open PRs upstream without the owner's go.
+   `src/arcade_description.txt` and `src/arcade_title_video.mp4` (the video's master copy has lived in
+   `src/` since 2026-12-19). Text files there are **LF** (the upstream repo normalizes CRLF to LF). Name the
+   chip-8 PR in the commit message.
+3. `add-chip8` is the head of the upstream submission PR in TinyCircuits/TinyCircuits-Thumby-Color-Games,
+   so merging into it updates the submission. It was PR 31 until 2026-12-19, when deleting the branch
+   closed it and it was resubmitted. **Never delete or force-push `add-chip8`.** Sessions cannot attach or
+   comment on the upstream repo (same name as the fork): give the owner a prefilled compare link, and the
+   owner relays reviewer comments. Never open PRs upstream without the owner's go.
 4. A "build" is a GitHub Release (vX.Y) with `CHIP-8.zip` attached. Agent sessions get 403 on tags and
    releases, so build the zips, hand them over, and the owner publishes the release on the web. v1.0 will be
-   published once TinyCircuits approves PR 31. There is no GitHub Action.
+   published once TinyCircuits approves the Arcade PR. There is no GitHub Action.
 
 ## Arcade gotchas
 
 - The Arcade's title video must be 1024x1024.
 - The Arcade download drops any file whose URL contains `.png`, `.mp4`, `.webm` or `arcade_description.txt`
   (MicroPython-Editor `app/src/Arcade.jsx`). Never ship a needed `.png` in the game folder.
-- `arcade_description.txt` goes only to the Arcade branch: `build.py` keeps it out of `dist/CHIP-8/`,
-  `CHIP-8.zip` and `simbuild/` (`ARCADE_ONLY`). It is the only file that carries the "won't run in the
-  simulator" note; `readme.txt` has none, by decision.
+- `arcade_description.txt` and `arcade_title_video.mp4` go only to the Arcade branch: `build.py` keeps them
+  out of `dist/CHIP-8/`, `CHIP-8.zip` and `simbuild/` (`ARCADE_ONLY`), and the video out of the source zip.
+  The description is the only file that carries the "won't run in the simulator" note; `readme.txt` has
+  none, by decision.
 - The device folder ships five sample ROMs in `roms/`, one per platform: Breakout (CHIP-8 Classic), Glitch
   Ghost (CHIP-8 Modern), Blinky (S-CHIP Classic), Octopeg (S-CHIP Modern), 3D Viper Maze (XO-CHIP; it
   replaced Red October, which was too heavy for the simulator). The owner keeps Glitch Ghost for variety.
