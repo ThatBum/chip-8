@@ -1,5 +1,5 @@
 # Scripted tour of the menus and the five sample games (run_sim.py <engine> <install dir> tests/sim/tour.txt <out>)
-# Picker order: 3D Viper Maze, Blinky (SCHIP), Breakout, Glitch Ghost, Octopeg. Times are ms of virtual time.
+# Picker order: 3D Viper Maze, Blinky (hi-res), Breakout, Glitch Ghost, Octopeg. Times are ms of virtual time.
 200 shot 01_picker
 300 hold a
 390 hold
