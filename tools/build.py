@@ -16,9 +16,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC, DIST = os.path.join(ROOT, 'src'), os.path.join(ROOT, 'dist')
 APP = os.path.join(DIST, 'CHIP-8')
 MODULES = ('c8app', 'c8core')
-# Only for the Arcade listing, which strips it from downloads anyway. The stock launcher ignores it, and
-# few other games ship one, so it stays out of the device folder and CHIP-8.zip.
-ARCADE_ONLY = ('arcade_description.txt',)
+# Only for the Arcade listing, which strips both from downloads anyway. The stock launcher ignores them, and
+# few other games ship a description, so they stay out of the device folder and CHIP-8.zip. The video is
+# also left out of the source zip, where it would be most of the size.
+ARCADE_ONLY = ('arcade_description.txt', 'arcade_title_video.mp4')
 
 
 def main():
@@ -53,6 +54,8 @@ def main():
             for d, subs, files in os.walk(os.path.join(ROOT, top)):
                 subs[:] = [x for x in subs if x not in ('out', '__pycache__')]
                 for f in sorted(files):
+                    if f == 'arcade_title_video.mp4':
+                        continue
                     path = os.path.join(d, f)
                     z.write(path, os.path.join('chip8-thumby', os.path.relpath(path, ROOT)))
         for top_file in ('readme.md', 'check.sh', 'license.txt'):
