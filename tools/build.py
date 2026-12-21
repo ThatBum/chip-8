@@ -35,7 +35,9 @@ def main():
     os.makedirs(APP)
     for name, path in zip(MODULES, sources):
         out = os.path.join(APP, name + '.mpy')
-        subprocess.run([sys.executable, '-m', 'mpy_cross', '-march=armv7emsp', '-s', name + '.py',
+        # -O3 leaves out the line number tables (tracebacks then name the function but no line) and
+        # asserts, which makes c8app.mpy about 7% smaller
+        subprocess.run([sys.executable, '-m', 'mpy_cross', '-march=armv7emsp', '-O3', '-s', name + '.py',
                         '-o', out, path], check=True)
         header = open(out, 'rb').read(3)
         assert header == b'M\x06\x1f', 'wrong .mpy format %r: need 6.3 for armv7emsp' % header

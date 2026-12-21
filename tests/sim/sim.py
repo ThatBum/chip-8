@@ -179,7 +179,7 @@ src = src.replace('ptr32(0xD0000000)', 'ptr32(SIO)')
 # sys.path, so c8app sees a bare __file__ and finds c8core and roms/ by relative path.
 os.chdir(home)
 sys.path.insert(0, '')
-g = {'SIO': SIO, '__file__': 'c8app.py', '__name__': 'c8app'}
+g = {'SIO': SIO, '__file__': 'c8app.py', '__name__': 'c8test'}     # c8test: importing doesn't start main()
 try:
     exec(src, g)
     if script_path.endswith('.py'):

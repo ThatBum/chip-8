@@ -25,7 +25,7 @@ SIO[0], SIO[1] = 0, -1
 os.chdir(home)
 sys.path.insert(0, '')
 try:
-    import c8app
+    import c8test as c8app          # under that name importing doesn't start main()
     if script_path.endswith('.py'):
         exec(open(script_path).read(), c8app.__dict__)
     else:
@@ -70,7 +70,7 @@ def main():
 
     # ARM: the compiled files
     with board.Board(elf) as b:
-        b.put('/inst/c8app.mpy', patched_app(open(os.path.join(dist, 'c8app.mpy'), 'rb').read()))
+        b.put('/inst/c8test.mpy', patched_app(open(os.path.join(dist, 'c8app.mpy'), 'rb').read()))
         b.put('/inst/c8core.mpy', open(os.path.join(dist, 'c8core.mpy'), 'rb').read())
         for name in sorted(os.listdir(os.path.join(dist, 'roms'))):
             b.put('/inst/roms/' + name, open(os.path.join(dist, 'roms', name), 'rb').read())

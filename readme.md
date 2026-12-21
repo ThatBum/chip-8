@@ -9,8 +9,8 @@ The device-side user documentation is `src/readme.txt`; this file is for whoever
 | Path | What |
 |---|---|
 | `src/c8core.py` | The interpreter. No hardware access, so it also runs under desktop MicroPython. Viper for the hot paths. |
-| `src/c8app.py` | Everything else: buttons, menus, config files, favorites, audio, game loop. Plain bytecode, because it is not speed critical and bytecode is much smaller on disk (10.5 KB against 31 KB with `@native`). |
-| `src/main.py` | A two-line header comment, `import c8app` and `c8app.main()`. The launchers set the working directory and `sys.path`. |
+| `src/c8app.py` | Everything else: buttons, menus, config files, favorites, audio, game loop. Plain bytecode, because it is not speed critical and bytecode is much smaller on disk (under 10 KB against 31 KB with `@native`), apart from three small viper functions (buttons, key mapping, sound pattern). |
+| `src/main.py` | A two-line header comment and `import c8app`: importing `c8app` starts the program (the tests import it as `c8test`, which doesn't). The launchers set the working directory and `sys.path`. |
 | `src/readme.txt`, `src/settings.txt`, `icon.bmp` | Shipped next to the program. |
 | `src/arcade_description.txt`, `src/arcade_title_video.mp4` | The Thumby Color Arcade listing and its 1024x1024 title video. Only go into the Arcade submission: the build leaves them out of `dist/CHIP-8/`, `CHIP-8.zip` and `simbuild/`, and the video out of the source zip. |
 | `tools/build.py` | Compiles `c8app.mpy` and `c8core.mpy`, builds `dist/CHIP-8/` and the zips, then runs `tools/simbuild.py`. |
@@ -142,8 +142,22 @@ The heap is small and MicroPython does not compact it. Two things came out of th
 
 ### Viper and native code
 MicroPython up to 1.26 mis-assembles conditional branches over 4 KB on ARM (upstream bd413d3d), which hangs the device. So
-every viper/native function stays under 4 KB (`tools/vipercheck.py`), and `run()` is split into helpers. `detect()` and
-`reset()` are `@native` (not hot); the interpreter loop and drawing are viper.
+every viper/native function stays under 4 KB (`tools/vipercheck.py`), and `run()` is split into helpers. The interpreter loop
+and drawing are viper; `detect()`, `reset()` and `frame()` (once per game or per frame) are plain bytecode.
+
+Native code takes far more room in a `.mpy` than bytecode, so the size of the files mostly comes down to how much of it
+there is. What keeps them small (December 2026: `c8core.mpy` from 13.8 KB to 10.5 KB, `c8app.mpy` from 10.8 KB to 9.9 KB):
+- Only hot code is viper. Each viper function also carries a fixed cost (about 150 bytes), so small helpers that only
+  one function calls are written into it (`sys0()` clears the screen itself, `run()` does `00EE` and `5xy2`/`5xy3`).
+- `build.py` compiles with `mpy-cross -O3`, which leaves out the line number tables: a traceback on the device names
+  the function but gives no line number. Run the source (desktop simulator) to find the line.
+- Constants used only inside a module are named with a leading underscore: `_X = const(1)` is compiled away,
+  while `X = const(1)` also stores `X` (and its name) as a module global.
+- In viper, `skip = int(a == b)` compiles to a few instructions without a branch, smaller than an `if`.
+
+`blit()` writes two pixels per 32-bit store, which takes about a quarter fewer instructions. Repainting is most of
+the work in a low-tickrate game's frame, so those run about 20% faster (instruction counts on the emulated ARM of
+`tools/armemu/`, with QEMU's `-icount`).
 
 ### Buttons
 `pad()` reads GPIO_IN directly (`0xD0000000`), with the pin table in `_PINS`. Config `keys` map buttons to keypad keys. If

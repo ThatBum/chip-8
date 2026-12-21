@@ -105,7 +105,8 @@ _FA = const(0)      # small font address (Octo's layout: a few games read the fo
 _BA = const(0x50)   # big font address
 
 
-@micropython.native
+# detect() and reset() run once per game, so they are plain bytecode: it is a fraction of the size of
+# native code in the .mpy, and fast enough (detect() takes some tens of ms on the device for a big ROM).
 def detect(rom):
     """Guess the platform by following the program flow from 0x200 and looking
     for extension opcodes, so that sprite data is not mistaken for code."""
@@ -166,7 +167,6 @@ def zero(buf, a: int, b: int):
         a += 1
 
 
-@micropython.native
 def reset(platform, rom, seed=1, quirks=-1, font=0):
     """rom is the program as bytes, or an int n when the program (n bytes) has already
     been read into MEM at 0x200, which saves allocating a second copy of it.
@@ -204,31 +204,6 @@ def reset(platform, rom, seed=1, quirks=-1, font=0):
     R[_RNG] = (seed & 0xFFFF) or 1
     R[_DIRTY] = 1
     R[_MSK] = 0xFFFF if platform == XOCHIP or n > 3584 else 0xFFF
-
-
-@micropython.viper
-def clear():
-    r = ptr32(R)
-    fb = ptr8(FB)
-    keep = 3 ^ r[_PL]
-    o = r[_W] * r[_H]
-    while o > 0:
-        o -= 1
-        fb[o] = fb[o] & keep
-    r[_DIRTY] = 1
-
-
-@micropython.viper
-def setres(hi: int):
-    r = ptr32(R)
-    fb = ptr8(FB)
-    r[_W] = 64 << hi
-    r[_H] = 32 << hi
-    o = 8192
-    while o > 0:
-        o -= 1
-        fb[o] = 0
-    r[_DIRTY] = 1
 
 
 @micropython.viper
@@ -384,55 +359,37 @@ def alu(op: int):
 
 @micropython.viper
 def sys0(op: int) -> int:
-    """00__ opcodes. Returns 1 to end the frame."""
+    """00__ opcodes but 00EE (run() does that one). Returns 1 to end the frame."""
     r = ptr32(R)
     pf = r[_PF]
     nn = op & 255
     if op & 0x0F00:
         return 0            # 0nnn machine code call: ignored
-    if nn == 0xEE:
-        st = ptr16(STK)
-        sp = (r[_SP] - 1) & 63
-        r[_SP] = sp
-        r[_PC] = st[sp]
-    elif nn == 0xE0:
-        clear()
+    if nn == 0xE0:          # clear the selected planes
+        fb = ptr8(FB)
+        keep = 3 ^ r[_PL]
+        o = r[_W] * r[_H]
+        while o > 0:
+            o -= 1
+            fb[o] = fb[o] & keep
+        r[_DIRTY] = 1
     elif pf:
         if nn == 0xFD:
             r[_SIG] = r[_SIG] | 1
             r[_PC] = r[_PC] - 2
             return 1
-        if nn >= 0xFE:
-            setres(nn & 1)
+        if nn >= 0xFE:      # 00FE/00FF: low/high resolution, which clears the screen
+            fb = ptr8(FB)
+            r[_W] = 64 << (nn & 1)
+            r[_H] = 32 << (nn & 1)
+            o = 8192
+            while o > 0:
+                o -= 1
+                fb[o] = 0
+            r[_DIRTY] = 1
         elif nn == 0xFB or nn == 0xFC or nn & 0xF0 == 0xC0 or (pf == XOCHIP and nn & 0xF0 == 0xD0):
             scroll(nn)
     return 0
-
-
-@micropython.viper
-def ranged(op: int):
-    """XO-CHIP 5xy2 / 5xy3: save or load vx..vy (either direction)"""
-    r = ptr32(R)
-    v = ptr8(V)
-    mem = ptr8(MEM)
-    msk = r[_MSK]
-    i = r[_I]
-    a = (op >> 8) & 15
-    y = (op >> 4) & 15
-    save = op & 15 == 2
-    step = 1
-    if y < a:
-        step = -1
-    j = 0
-    while True:
-        if save:
-            mem[(i + j) & msk] = v[a]
-        else:
-            v[a] = mem[(i + j) & msk]
-        if a == y:
-            break
-        a += step
-        j += 1
 
 
 @micropython.viper
@@ -466,17 +423,9 @@ def misc(op: int) -> int:
         r[_I] = _FA + (v[x] & 15) * 5
     elif nn == 0x33:
         a = v[x]
-        b = 0
-        while a >= 100:
-            a -= 100
-            b += 1
-        mem[i & msk] = b
-        b = 0
-        while a >= 10:
-            a -= 10
-            b += 1
-        mem[(i + 1) & msk] = b
-        mem[(i + 2) & msk] = a
+        mem[i & msk] = a // 100
+        mem[(i + 1) & msk] = a // 10 % 10
+        mem[(i + 2) & msk] = a % 10
     elif nn == 0x0A:        # wait for a key to be pressed and released
         keys = r[_KEYS]
         held = r[_WAIT]
@@ -532,6 +481,20 @@ def misc(op: int) -> int:
     return 0
 
 
+def frame(keys, n):
+    """Run one 60 Hz frame of n instructions and return the event flags it raised.
+    Plain bytecode (smaller than viper, and it runs once a frame); run() is the interpreter."""
+    R[_KEYS] = keys
+    if R[_DT]:
+        R[_DT] -= 1
+    if R[_ST]:
+        R[_ST] -= 1
+    run(n)
+    sig = R[_SIG]
+    R[_SIG] = 0
+    return sig
+
+
 @micropython.viper
 def run(n: int):
     mem = ptr8(MEM)
@@ -560,11 +523,9 @@ def run(n: int):
         elif k == 10:
             i = op & 0xFFF
         elif k == 3:
-            if v[x] == nn:
-                skip = 1
+            skip = int(v[x] == nn)
         elif k == 4:
-            if v[x] != nn:
-                skip = 1
+            skip = int(v[x] != nn)
         elif k == 1:
             t = op & 0xFFF
             if t == pc - 2:     # jump to self: nothing left to do this frame
@@ -588,6 +549,12 @@ def run(n: int):
             r[_SP] = (sp + 1) & 63
             pc = op & 0xFFF
         elif k == 0:
+            if op == 0x00EE:    # return
+                st = ptr16(STK)
+                t = (r[_SP] - 1) & 63
+                r[_SP] = t
+                pc = st[t]
+                continue
             r[_PC] = pc
             if sys0(op):
                 e = n
@@ -618,16 +585,27 @@ def run(n: int):
             elif nn == 0xA1:
                 skip = t ^ 1
         elif k == 9:
-            if v[x] != v[(op >> 4) & 15]:
-                skip = 1
+            skip = int(v[x] != v[(op >> 4) & 15])
         elif k == 5:
             t = op & 15
             if t == 0:
-                if v[x] == v[(op >> 4) & 15]:
-                    skip = 1
+                skip = int(v[x] == v[(op >> 4) & 15])
             elif pf == XOCHIP and (t == 2 or t == 3):
-                r[_I] = i
-                ranged(op)
+                # 5xy2 / 5xy3: save or load vx..vy at I (either direction)
+                y = (op >> 4) & 15
+                d = 1
+                if y < x:
+                    d = -1
+                a = i
+                while True:
+                    if t == 2:
+                        mem[a & msk] = v[x]
+                    else:
+                        v[x] = mem[a & msk]
+                    if x == y:
+                        break
+                    x += d
+                    a += 1
         elif k == 11:
             if not r[_Q] & Q_JUMP:
                 x = 0
@@ -657,21 +635,6 @@ def run(n: int):
         r[_PACE] = 1
 
 
-@micropython.viper
-def frame(keys: int, ipf: int) -> int:
-    """Run one 60 Hz frame and return the event flags it raised."""
-    r = ptr32(R)
-    r[_KEYS] = keys
-    if r[_DT]:
-        r[_DT] = r[_DT] - 1
-    if r[_ST]:
-        r[_ST] = r[_ST] - 1
-    run(ipf)
-    sig = r[_SIG]
-    r[_SIG] = 0
-    return sig
-
-
 def buzzing():
     """Should the bars show the buzz colour? Octo lights them while ST > 0 after its
     end-of-frame tick, which is ST > 1 here: this core ticks at the start of the next
@@ -685,8 +648,9 @@ def buzzing():
 def blit(dst):
     """Paint the whole 128x128 RGB565 buffer: FB on rows 32..95, and the letterbox
     bars above and below in the quiet colour (PAL[4]) or, while a sound is playing,
-    the buzz colour (PAL[5]). See buzzing() for what counts as playing."""
-    s = ptr16(dst)
+    the buzz colour (PAL[5]). See buzzing() for what counts as playing.
+    Writes two pixels at a time (the left one in the low half of the word)."""
+    s = ptr32(dst)
     fb = ptr8(FB)
     pal = ptr16(PAL)
     r = ptr32(R)
@@ -694,25 +658,25 @@ def blit(dst):
     # Same rule as buzzing(), written out because this function is viper
     if r[_ST] > 1 and r[_LOUD]:
         c = pal[5]
+    c |= c << 16
     o = 0
-    while o < 4096:             # rows 0..31 and 96..127
+    while o < 2048:             # rows 0..31 and 96..127
         s[o] = c
-        s[o + 12288] = c
+        s[o + 6144] = c
         o += 1
     o = 0
     if r[_W] == 128:
-        while o < 8192:
-            s[o + 4096] = pal[fb[o]]
+        while o < 4096:
+            s[o + 2048] = pal[fb[o << 1]] | pal[fb[(o << 1) + 1]] << 16
             o += 1
     else:
-        d = 4096
-        while o < 2048:
+        d = 2048
+        while o < 2048:         # each pixel twice across and twice down
             c = pal[fb[o]]
+            c |= c << 16
             s[d] = c
-            s[d + 1] = c
-            s[d + 128] = c
-            s[d + 129] = c
+            s[d + 64] = c
             o += 1
-            d += 2
+            d += 1
             if not o & 63:
-                d += 128
+                d += 64

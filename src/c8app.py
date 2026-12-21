@@ -1,5 +1,6 @@
 # CHIP-8 / S-CHIP / XO-CHIP interpreter for the Thumby Color: menus, config
-# files, audio and the game loop. Compiled to c8app.mpy; main.py just imports it and calls main().
+# files, audio and the game loop. Compiled to c8app.mpy; main.py only imports it, which starts the program
+# (see the end of this file).
 import engine_main     # noqa: F401  (imported only for its side effect: it boots the Tiny Game Engine)
 import engine
 import engine_draw
@@ -25,15 +26,15 @@ gc.collect()
 import c8core as core
 
 # ---------------------------------------------------------------- buttons
-UP = const(1)
-DOWN = const(2)
-LEFT = const(4)
-RIGHT = const(8)
-A = const(16)
-B = const(32)
-L = const(64)
-R = const(128)
-MENU = const(256)
+_UP = const(1)
+_DOWN = const(2)
+_LEFT = const(4)
+_RIGHT = const(8)
+_A = const(16)
+_B = const(32)
+_L = const(64)
+_R = const(128)
+_MENU = const(256)
 _NAMES = ('up', 'down', 'left', 'right', 'a', 'b', 'l', 'r')
 _PINS = b'\x01\x03\x00\x02\x15\x19\x06\x16\x1a'   # GPIO for the above + MENU
 _prev = 0
@@ -87,10 +88,10 @@ def pressed():
 
 
 # ---------------------------------------------------------------- drawing
-WHITE = const(0xFFFF)
-ACCENT = const(0xFB20)
-FAV = const(0xFFE0)             # favorites are drawn in yellow
-GREY = const(0x3186)
+_WHITE = const(0xFFFF)
+_ACCENT = const(0xFB20)
+_FAV = const(0xFFE0)            # favorites are drawn in yellow
+_GREY = const(0x3186)
 
 
 def fill(x, y, w, h, c):
@@ -169,21 +170,21 @@ def marquee(s, w, x, y, room, c, since):
 def frame_ui(title, since, left, right, top, shown, total, mid=''):
     """Scroll bar, title bar and button legend (left, middle, right), then show the screen."""
     if total > shown:
-        fill(126, 13, 2, 102, GREY)
-        fill(126, 13 + 102 * top // total, 2, max(4, 102 * shown // total), ACCENT)
-    fill(0, 0, 128, 11, ACCENT)
+        fill(126, 13, 2, 102, _GREY)
+        fill(126, 13 + 102 * top // total, 2, max(4, 102 * shown // total), _ACCENT)
+    fill(0, 0, 128, 11, _ACCENT)
     w = width(title)
     if w <= 124:
         text(title, (128 - w) // 2, 2, 0)
     else:
         marquee(title, w, 2, 2, 124, 0, since)
-        fill(0, 0, 2, 11, ACCENT)
-        fill(126, 0, 2, 11, ACCENT)
-    fill(0, 117, 128, 11, GREY)
-    text(left, 3, 119, WHITE)
+        fill(0, 0, 2, 11, _ACCENT)
+        fill(126, 0, 2, 11, _ACCENT)
+    fill(0, 117, 128, 11, _GREY)
+    text(left, 3, 119, _WHITE)
     if mid:
-        text(mid, (128 - width(mid)) // 2, 119, WHITE)
-    text(right, 125 - width(right), 119, WHITE)
+        text(mid, (128 - width(mid)) // 2, 119, _WHITE)
+    text(right, 125 - width(right), 119, _WHITE)
     engine_draw.update()
     sleep_ms(25)
 
@@ -503,24 +504,24 @@ def picker(games, sel):
     top = 0
     while True:
         k = pressed()
-        if k & B:
+        if k & _B:
             return -1
         if n:
             old = sel
-            if k & UP:
+            if k & _UP:
                 sel = (sel - 1) % n
-            if k & DOWN:
+            if k & _DOWN:
                 sel = (sel + 1) % n
-            if k & LEFT:
+            if k & _LEFT:
                 sel = max(0, sel - 10)
-            if k & RIGHT:
+            if k & _RIGHT:
                 sel = min(n - 1, sel + 10)
             if sel != old:
                 since = ticks_ms()
                 ok = rom_ok(games[sel][2])
-            if k & A:
+            if k & _A:
                 return sel
-            if k & R and ok:
+            if k & _R and ok:
                 name = games[sel][2]
                 toggle_fav(name)
                 sel = resort(games, name)
@@ -529,7 +530,7 @@ def picker(games, sel):
         for i in range(top, min(n, top + 10)):
             title = games[i][1]
             y = 14 + 10 * (i - top)
-            c = FAV if games[i][2] in FAVS else WHITE
+            c = _FAV if games[i][2] in FAVS else _WHITE
             if i == sel:
                 fill(0, y, 128, 10, c)
                 marquee(title, width(title), 3, y + 2, 120, 0, since)
@@ -543,7 +544,7 @@ def picker(games, sel):
             mid = 'R:Unfav' if games[sel][2] in FAVS else 'R:Fav'
         if not n:
             for i, line in enumerate(['No ROMs found.', '', 'Copy .ch8 files to:'] + wrap(ROMS, 120)):
-                text(line, 3, 16 + 9 * i, WHITE)
+                text(line, 3, 16 + 9 * i, _WHITE)
         frame_ui('CHIP-8 GAMES', since, 'A:Select' if n else '', 'B:Quit', top, 10, n, mid)
 
 
@@ -578,24 +579,24 @@ def details(title, name):
     since = ticks_ms()
     while True:
         k = pressed()
-        if k & B:
+        if k & _B:
             return None
-        if k & A and not error:
+        if k & _A and not error:
             return n, plat, cfg
-        if k & R and not error:
+        if k & _R and not error:
             toggle_fav(name)
-        if k & UP:
+        if k & _UP:
             top -= 1
-        if k & DOWN:
+        if k & _DOWN:
             top += 1
-        if k & LEFT:
+        if k & _LEFT:
             top -= 10
-        if k & RIGHT:
+        if k & _RIGHT:
             top += 10
         top = max(0, min(last, top))
         fill(0, 0, 128, 128, 0)
         for i in range(top, min(len(lines), top + 11)):
-            text(lines[i], 3, 15 + 9 * (i - top), ACCENT if i < head else WHITE)
+            text(lines[i], 3, 15 + 9 * (i - top), _ACCENT if i < head else _WHITE)
         mid = ''
         if not error:
             mid = 'R:Unfav' if name in FAVS else 'R:Fav'
@@ -662,7 +663,7 @@ def perf_draw(lines):
     shade(124 - w, 0, w + 4, 2 + 9 * len(lines))
     y = 2
     for s in lines:
-        text(s, 126 - width(s), y, WHITE)
+        text(s, 126 - width(s), y, _WHITE)
         y += 9
 
 
@@ -724,8 +725,8 @@ def play(name, game, sound):
         last = b
         held &= b
         want = 0
-        if b & MENU and not held & MENU:
-            if new & MENU:
+        if b & _MENU and not held & _MENU:
+            if new & _MENU:
                 menu_at = ticks_ms()
             t = ticks_diff(ticks_ms(), menu_at)
             if t >= _HOLD:
@@ -739,24 +740,24 @@ def play(name, game, sound):
             hit = new & 255
             held |= b & 255             # no button reaches the game, until it is released
             step = 0
-            if hit & A:
+            if hit & _A:
                 _perf = not _perf
                 redraw = True
-            if hit & (LEFT | RIGHT):
-                pal_i = (pal_i + (1 if hit & RIGHT else -1)) % len(pals)
+            if hit & (_LEFT | _RIGHT):
+                pal_i = (pal_i + (1 if hit & _RIGHT else -1)) % len(pals)
                 use_palette(pals[pal_i][1])
                 msg = 'PALETTE ' + pals[pal_i][0]
                 msg_until = ticks_add(ticks_ms(), 2000)
                 redraw = True
-            if hit & (UP | DOWN):
-                rep = hit & (UP | DOWN)
+            if hit & (_UP | _DOWN):
+                rep = hit & (_UP | _DOWN)
                 rep_at = ticks_add(ticks_ms(), 400)
                 step = rep
             elif rep and b & rep and ticks_diff(ticks_ms(), rep_at) >= 0:
                 rep_at = ticks_add(ticks_ms(), 120)
                 step = rep
             if step:
-                t = tick_step(tickrate, step & UP)
+                t = tick_step(tickrate, step & _UP)
                 if t != tickrate:
                     tickrate = t
                     p_reset = True      # the overlay measures afresh from the end of this frame
@@ -789,13 +790,13 @@ def play(name, game, sound):
                 perf_draw(p_lines)
             if fn:
                 shade(0, 0, 14, 11)
-                text('Fn', 2, 2, WHITE)
+                text('Fn', 2, 2, _WHITE)
             if msg_until >= 0:
                 shade(0, 110, width(msg) + 4, 11)
-                text(msg, 2, 112, WHITE)
+                text(msg, 2, 112, _WHITE)
             if bar:                 # white bar filling a 50% black track along the bottom
                 shade(0, 121, 128, 7)
-                fill(2, 123, bar * 124 // 128, 3, WHITE)
+                fill(2, 123, bar * 124 // 128, 3, _WHITE)
             engine_draw.update()
         if sig & 2:
             unsaved = True
@@ -868,3 +869,9 @@ def main():
     while pad():                # don't leak the B press to the launcher
         sleep_ms(20)
     engine.reset()
+
+
+# Importing this module starts the program, so main.py is one import line. The tests load it under the
+# name c8test instead, to call main() or their own code themselves.
+if __name__ != 'c8test':
+    main()
