@@ -14,11 +14,14 @@ Arcade; later work is small features and config/readme changes.
 
 ## Architecture in one screen
 
-- `src/c8core.py`: the interpreter, no hardware access. Hot paths are `@micropython.viper`; `detect()` and
-  `reset()` are `@native`. Every viper/native function must stay under 4 KB of machine code
+- `src/c8core.py`: the interpreter, no hardware access. Hot paths are `@micropython.viper`; `detect()`,
+  `reset()` and `frame()` are plain bytecode (much smaller on disk; readme.md "Viper and native code" has the
+  size notes). Every viper/native function must stay under 4 KB of machine code
   (`tools/vipercheck.py`, run by the build) because MicroPython up to 1.26 mis-assembles long branches on ARM.
 - `src/c8app.py`: picker, details page, configs, favorites, audio (DMA to the speaker PWM), game loop. Plain
-  bytecode on purpose (much smaller on disk).
+  bytecode on purpose (much smaller on disk). Importing it starts the program (`main()` is called at the end of
+  the module), so `main.py` is the single line `import c8app`. The tests load it under the name `c8test`,
+  which doesn't start it, and call `main()` or their own code.
 - Fn mode (in `c8app.py`): in a game, MENU held 1 s (`_HOLD`) quits to the list; a short press toggles Fn
   mode ("Fn" top left), where no button reaches the game. In Fn mode: A = perf overlay (FPS, CPU, IDLE;
   see the comment above `perf_draw()`), D-pad UP/DOWN = tickrate along `_LADDER` (about x1.5 steps),
