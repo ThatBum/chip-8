@@ -1,7 +1,7 @@
 # Vibration checks ("vibration": true in a config). Runs inside the simulator, which has loaded c8app:
 #   python3 tests/run_sim.py <engine repo> <install dir> tests/test_vibration.py <outdir> [micropython]
 # The motor runs only while the bars show bordersound: a tap (_TAP frames) for each sound of up to _SHORT
-# ticks, all the way for longer ones. B in Fn mode turns it on or off, and it is always off after a game.
+# ticks, a tap every _BEAT frames for longer ones. B in Fn mode turns it on or off, and it is always off after a game.
 import sys
 
 motor = sys.modules['engine_io'].calls      # (us, intensity) of every rumble() call
@@ -46,27 +46,39 @@ ON = {'vibration': True}
 # off unless the config says true (and only true, like the quirks)
 for cfg in ({}, {'vibration': False}, {'vibration': 1}, {'vibration': 'true'}, {'vibration': None}):
     assert run(beeps((30, 60)), cfg) == [], cfg
-# a long sound: the motor runs exactly while the bars show bordersound (one tick less than the sound)
-assert lengths(beeps((30, 60))) == [29], lengths(beeps((30, 60)))
+# a long sound: 2 frames on, 3 off, for as long as the bars show bordersound (one tick less than the sound)
+got = run(beeps((30, 60)), ON)
+assert [t - got[0][0] for t, _ in got] == [0, 5, 10, 15, 20, 25] and [n for _, n in got] == [2] * 6, got
 # sounds that never light the bars never start the motor
 assert lengths(beeps((1, 20), (2, 20))) == []
-# short beeps are a quick tap, however long they are up to _SHORT ticks; longer ones last as long as the bars
-assert lengths(beeps((3, 20), (5, 20), (10, 20), (11, 20), (15, 30))) == [2, 2, 2, 10, 14]
+# up to _SHORT ticks it is a single tap; from there on the taps repeat
+assert lengths(beeps((3, 20))) == [2] and lengths(beeps((5, 20))) == [2] and lengths(beeps((10, 20))) == [2]
+assert lengths(beeps((11, 20))) == [2, 2] and lengths(beeps((15, 30))) == [2, 2, 2]
+# the lightning in An Evening to Die For: ten 5-tick beeps, 5 frames apart. A long sound feels the same
+storm = run(beeps(*[(5, 5)] * 10), ON)
+rumble = run(beeps((50, 60)), ON)
+assert storm == rumble and len(storm) == 10, (storm, rumble)
 # a beep that starts while the last one still sounds gets its own tap, though the bars never go quiet
-assert lengths(beeps((10, 5), (10, 5), (10, 20))) == [2, 2, 2]
-# a short sound that replaces a long one ends the long buzz with a tap, and the other way round
-assert lengths(beeps((100, 20), (5, 20))) == [22]
-assert lengths(beeps((10, 5), (40, 60))) == [2, 39]
+assert lengths(beeps((10, 6), (10, 6), (10, 20))) == [2, 2, 2]
+# music sets the sound timer over and over: that keeps the rhythm, and is never a steady buzz
+for st in (5, 16):
+    got = run(beeps(*[(st, 1)] * 40), ON)
+    gaps = [got[i + 1][0] - got[i][0] for i in range(len(got) - 1)]
+    assert len(got) >= 7 and max(n for _, n in got) == 2 and min(gaps) >= 5 and max(gaps) <= 6, (st, got)
+# a short sound that replaces a long one ends the rumble with one tap, and the other way round
+assert lengths(beeps((100, 20), (10, 20))) == [2] * 5
+assert lengths(beeps((10, 5), (16, 60))) == [2] * 4
 # a sound cut off by the game (sound timer set to 0) stops the motor
-assert lengths(beeps((100, 20), (0, 20))) == [20]
+assert lengths(beeps((100, 20), (0, 20))) == [2] * 4
 # the colour of the bars doesn't matter, nor does an inaudible difference between the two
 same = dict(ON, colors={'borderquiet': '#000000', 'bordersound': '#000000'})
-assert [n for _, n in run(beeps((30, 60)), same)] == [29]
-# the motor is only told about changes, not every frame
-run(beeps((200, 250)), ON)
-assert len(motor) <= 4, motor
+assert [n for _, n in run(beeps((30, 60)), same)] == [2] * 6
+# the motor is only told about changes, not every frame: on and off for each tap, and off at the end
+got = run(beeps((200, 250)), ON)
+assert len(motor) == 2 * len(got) + 1, motor
 # the game ends (00FD) in the middle of a sound, and in the middle of a tap
-assert len(run(beeps((100, 10)), ON)) == 1
+got = run(beeps((100, 6)), ON)
+assert [t - got[0][0] for t, _ in got] == [0, 5], got          # the game ends one frame into the second tap
 assert len(run(beeps((5, 1)), ON)) == 1
 
 # Fn mode: B turns vibration on or off for this run of the game, whatever the config says. Outside Fn mode B
@@ -88,7 +100,7 @@ def press(cfg, *when):
     buttons[:] = when
     began = ticks_ms()
     # four sounds, starting at about 0, 1, 2 and 3 seconds
-    return [t // 60 for t, _ in run(beeps((20, 60), (20, 60), (20, 60), (20, 60)), cfg)]
+    return [t // 60 for t, _ in run(beeps((10, 60), (10, 60), (10, 60), (10, 60)), cfg)]
 
 
 FN1, FN2 = (300, 400, 256), (1300, 1400, 256)
@@ -102,7 +114,7 @@ assert press(ON) == [0, 1, 2, 3], 'not remembered from the last game'
 buttons[:] = [(100, 200, 256), (300, 400, 32)]
 began = ticks_ms()
 got = run(beeps((200, 220)), ON)
-assert len(got) == 1 and 15 <= got[0][1] <= 21, got
+assert 3 <= len(got) <= 5 and got[-1][0] <= 21, got
 
 # holding MENU to quit in the middle of a sound stops it too
 began = ticks_ms()
@@ -112,7 +124,8 @@ def pad():
     return 256 if ticks_diff(ticks_ms(), began) > 500 else 0
 
 
-assert len(run(beeps((255, 250)), ON)) == 1
+got = run(beeps((255, 250)), ON)
+assert got and motor[-1][1] == 0 and got[-1][0] < 100, got
 
 # an error in the middle of a sound stops it on the way out of the program
 real_frame = core.frame

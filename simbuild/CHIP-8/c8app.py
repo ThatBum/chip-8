@@ -648,7 +648,9 @@ def play(name, game, sound):
     shown = None                # sound indicator on screen; None forces a first paint
     vib = cfg.get('vibration') is True
     motor = False               # is it running?
-    motor_left = 0              # frames the current sound may still run it
+    tap = False                 # is a tap due?
+    long = False                # is the current sound longer than _SHORT?
+    beat = _BEAT                # frames since the last tap began
     last_st = 0                 # sound timer a frame ago
     sound.load()
     gc.collect()
@@ -740,11 +742,16 @@ def play(name, game, sound):
         buzz = core.buzzing()       # bars: the same rule core.blit uses
         st = core.R[4]
         if buzz and st != last_st - 1:      # not just counting down: a sound started
-            motor_left = _TAP if st <= _SHORT else st
-        elif motor_left:
-            motor_left -= 1
+            tap = True
+            long = st > _SHORT
         last_st = st
-        on = vib and buzz and motor_left > 0
+        beat += 1
+        if not buzz:
+            tap = False
+        elif tap and beat >= _BEAT:
+            beat = 0
+            tap = long                      # a long sound keeps tapping
+        on = vib and buzz and beat < _TAP
         if on != motor:
             motor = on
             engine_io.rumble(_POWER if on else 0)

@@ -94,10 +94,10 @@ colors    "#RRGGBB" values. Give any or all of them. Screen border shows
               bordersound |#FFAA00
 
 vibration Set to true to run the vibration motor while bordersound is
-          showing. Short beeps give a quick tap. Works even if
-          bordersound and borderquiet are the same color. Not
-          recommended for games with music, it will vibrate the whole
-          time.
+          showing. Short beeps give a quick tap, longer sounds a
+          pulsing rumble. Works even if bordersound and borderquiet
+          are the same color. Not recommended for games with music, it
+          will vibrate the whole time.
           Default: false
 
 quirks    Over the years some games were built against interpreters that

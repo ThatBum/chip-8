@@ -124,8 +124,10 @@ Kesha games and (one flash) Knumber Knower are affected; they lose their two-tic
 ### Vibration
 With `"vibration": true` in a config, the motor (`engine_io.rumble()`) runs only while the bars show `bordersound`, whatever
 colour that is. A sound of up to `_SHORT` (10) ticks gives a tap of `_TAP` (2) frames at the start, so frequent effects (a dot
-eaten in Blinky) feel like a phone's key press; a longer one runs the motor until the bars go quiet. Each new sound counts, also one that
-starts before the last has ended. In scripted runs of the Archive games the sounds fall into two groups, 3 to 10 ticks and 15 or more.
+eaten in Blinky) feel like a phone's key press; a longer one gives such a tap every `_BEAT` (5) frames until the bars go quiet, a
+pulsing rumble instead of a steady buzz. That is the rhythm of the lightning in An Evening to Die For, which beeps for 5 ticks every
+5 frames. Each new sound counts, also one that starts before the last has ended, but taps are never closer than `_BEAT`. In scripted
+runs of the Archive games the sounds fall into two groups, 3 to 10 ticks and 15 or more.
 The setting is off by default: XO-CHIP music keeps the sound timer running, so those games (the Jub8 songs, Sk8, Super Octo
 Track XO) would vibrate without a break. The motor is switched off when a game ends and, in case of an error, when the
 program does. Volume does not affect it. How it feels can only be checked on a device.

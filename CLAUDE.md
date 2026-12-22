@@ -33,8 +33,9 @@ Arcade; later work is small features and config/readme changes.
 - Config `palette` names a preset (`palette_of()`, `start_palette()`), else Octo Classic; config `colors`
   override it one by one. That mix gets its own first slot in the Fn palette list; the six presets stay as they are.
 - Config `vibration` (true/false, default false) runs the motor while the bars show `bordersound`; a sound of up
-  to 10 ticks is only a 2-frame tap (`_SHORT`, `_TAP`, strength `_POWER`, in `c8app.py`; readme.md "Vibration"). The
-  owner wants short beeps to feel like a phone keyboard's key press; 6 frames at 0.5 was too long and strong.
+  to 10 ticks is one 2-frame tap, a longer one a tap every 5 frames (`_SHORT`, `_TAP`, `_BEAT`, strength `_POWER`, in
+  `c8app.py`; readme.md "Vibration"). The owner tuned this on the device: short beeps should feel like a phone keyboard's
+  key press, long ones pulse. L/R in Fn mode are kept free on purpose, so no tuning keys for it.
 - `tools/simbuild.py` rewrites the source into plain Python for the Thumby Color **web simulator** (no viper,
   buttons via `engine_io`, no sound). Output is committed in `simbuild/`. The device build does not run in
   the simulator and the simulator copy is not the device build.
