@@ -18,6 +18,8 @@ src/c8app.py into plain Python that it can run:
 The device build (tools/build.py) is not affected. Every rewrite is checked to match exactly where it
 expects to, so a change to the sources that it no longer fits stops the build instead of slipping through.
 tests/test_portable.py checks the portable core against the device core."""
+import ast
+import builtins
 import os
 import re
 import shutil
@@ -148,6 +150,23 @@ def portable_app(text):
     return NOTE % 'c8app.py' + text
 
 
+def check_names(name, text):
+    """Stop if the rewritten file uses a name it no longer defines, for example a constant that was
+    in a part that is replaced. It would only show as a crash in the simulator."""
+    used, known = set(), set(dir(builtins)) | {'__file__', '__name__'}
+    for n in ast.walk(ast.parse(text)):
+        if isinstance(n, ast.Name):
+            (used if isinstance(n.ctx, ast.Load) else known).add(n.id)
+        elif isinstance(n, (ast.FunctionDef, ast.ClassDef)):
+            known.add(n.name)
+        elif isinstance(n, ast.arg):
+            known.add(n.arg)
+        elif isinstance(n, ast.alias):
+            known.add((n.asname or n.name).split('.')[0])
+    if used - known:
+        sys.exit('simbuild: %s uses undefined names: %s' % (name, ', '.join(sorted(used - known))))
+
+
 def add(z, name, data):
     """Store a file (or, with data None, a folder) with a fixed date and permissions."""
     info = zipfile.ZipInfo(name.replace(os.sep, '/'), (2026, 1, 1, 0, 0, 0))
@@ -168,7 +187,7 @@ def main():
     os.makedirs(APP)
     for name, fix in (('c8core.py', portable_core), ('c8app.py', portable_app)):
         out = fix(open(os.path.join(SRC, name)).read())
-        compile(out, name, 'exec')          # at least valid Python
+        check_names(name, out)              # valid Python, and nothing it needs was cut
         open(os.path.join(APP, name), 'w', newline='').write(out)
     for name in sorted(os.listdir(SRC)):
         if name not in SKIP and os.path.isfile(os.path.join(SRC, name)):

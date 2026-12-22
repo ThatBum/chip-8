@@ -436,6 +436,18 @@ def scan():
     return games
 
 
+# ---------------------------------------------------------------- vibration
+# With "vibration": true in a config the motor runs while the bars show bordersound. A sound of up to
+# _SHORT ticks is one tap of _TAP frames, like a phone's key press: games use those for things that happen
+# all the time (a dot eaten, a ball bouncing). The next length games use is about 15 ticks. A longer sound
+# is a tap every _BEAT frames, a pulsing rumble, which feels better than a steady buzz (the idea came
+# from the lightning in An Evening to Die For). Taps never come faster than that, however often a game beeps.
+_SHORT = const(10)
+_TAP = const(2)
+_BEAT = const(4)
+_POWER = 0.75                   # 0 to 1
+
+
 # ---------------------------------------------------------------- audio
 # The engine already runs the speaker pin (GP23, PWM slice 3) with a 0..512
 # range and leaves it alone while it has no sounds of its own. A DMA channel,
@@ -495,18 +507,6 @@ class Sound:
         self.set(False)
         self.dma.close()
         mem32[_CC] = 0
-
-
-# ---------------------------------------------------------------- vibration
-# With "vibration": true in a config the motor runs while the bars show bordersound. A sound of up to
-# _SHORT ticks is one tap of _TAP frames, like a phone's key press: games use those for things that happen
-# all the time (a dot eaten, a ball bouncing). The next length games use is about 15 ticks. A longer sound
-# is a tap every _BEAT frames, a pulsing rumble, which feels better than a steady buzz (the idea came
-# from the lightning in An Evening to Die For). Taps never come faster than that, however often a game beeps.
-_SHORT = const(10)
-_TAP = const(2)
-_BEAT = const(4)
-_POWER = 0.75                   # 0 to 1
 
 
 # ---------------------------------------------------------------- screens
