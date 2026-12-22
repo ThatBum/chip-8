@@ -22,6 +22,7 @@ Ingame      Short press MENU toggle Fn mode
 Fn Mode     D-pad up/down increase/decrease tickrate, not saved
             D-pad left/right cycle palette, not saved
             A toggle performance counter
+            B toggle vibration, not saved
             Toggle Fn mode again to return to game
 
 ------3. CONFIG FILES------
@@ -93,9 +94,10 @@ colors    "#RRGGBB" values. Give any or all of them. Screen border shows
               bordersound |#FFAA00
 
 vibration Set to true to run the vibration motor while bordersound is
-          showing. Works even if bordersound and borderquiet are the
-          same color. Not recommended for games with music, it will
-          vibrate the whole time.
+          showing. Short beeps give a quick tap. Works even if
+          bordersound and borderquiet are the same color. Not
+          recommended for games with music, it will vibrate the whole
+          time.
           Default: false
 
 quirks    Over the years some games were built against interpreters that

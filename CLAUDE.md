@@ -25,16 +25,16 @@ Arcade; later work is small features and config/readme changes.
 - Fn mode (in `c8app.py`): in a game, MENU held 1 s (`_HOLD`) quits to the list; a short press toggles Fn
   mode ("Fn" top left), where no button reaches the game. In Fn mode: A = perf overlay (FPS, CPU, IDLE;
   see the comment above `perf_draw()`), D-pad UP/DOWN = tickrate along `_LADDER` (about x1.5 steps),
-  RIGHT/LEFT = cycle palettes (the config's colours first, then Octo's six `PALETTES`). L/R are unused.
-  Tickrate and palette changes are for testing and are **never saved**. The firmware itself kills any app
+  RIGHT/LEFT = cycle palettes (the config's colours first, then Octo's six `PALETTES`), B = vibration on/off. L/R
+  are unused. Tickrate, palette and vibration changes are **never saved**. The firmware itself kills any app
   after MENU is held 5 s, which is why quitting is a 1 s hold.
 - IDLE comes from core register `R[_SPARE]`; `R[_PACE]` records how the game kept time, which picks the
   label (`IDLE`, `SYNC` when the vblank quirk locks it to 60 Hz, `N/A` when the game is unpaced).
 - Config `palette` names a preset (`palette_of()`, `start_palette()`), else Octo Classic; config `colors`
   override it one by one. That mix gets its own first slot in the Fn palette list; the six presets stay as they are.
-- Config `vibration` (true/false, default false) runs the motor while the bars show `bordersound`, at least 6 frames
-  at a time (`_PULSE`, strength `_POWER`, both in `c8app.py`; readme.md "Vibration" says why). The simulator can't
-  show it: only a device can tell whether it feels right.
+- Config `vibration` (true/false, default false) runs the motor while the bars show `bordersound`; a sound of up
+  to 10 ticks is only a 2-frame tap (`_SHORT`, `_TAP`, strength `_POWER`, in `c8app.py`; readme.md "Vibration"). The
+  owner wants short beeps to feel like a phone keyboard's key press; 6 frames at 0.5 was too long and strong.
 - `tools/simbuild.py` rewrites the source into plain Python for the Thumby Color **web simulator** (no viper,
   buttons via `engine_io`, no sound). Output is committed in `simbuild/`. The device build does not run in
   the simulator and the simulator copy is not the device build.

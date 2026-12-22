@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Checks the screenshots of tests/sim/tour_fn.txt: the Fn label, the perf counter, palette and tickrate
-messages, Fn mode off again, and the hold-to-quit back to the list.
+"""Checks the screenshots of tests/sim/tour_fn.txt: the Fn label, the perf counter, palette, tickrate
+and vibration messages, Fn mode off again, and the hold-to-quit back to the list.
 usage: check_fn_tour.py <outdir of the tour>"""
 import sys
 from collections import Counter
@@ -53,6 +53,8 @@ s = shot('05_tickrate')
 assert any(message(s)) and message(s) != pal_msg, 'UP shows the tickrate message'
 s = shot('06_message_gone')
 assert not any(message(s)) and fn_label(s), 'messages go after two seconds; still in Fn mode'
+s = shot('06b_vibration')
+assert any(message(s)) and message(s) != pal_msg, 'B shows the vibration message'
 s = shot('07_fn_off')
 assert not fn_label(s) and perf(s) and game_bg(s) == rgb565(0x996600), 'Fn off; perf counter and palette stay'
 s = shot('08_picker')

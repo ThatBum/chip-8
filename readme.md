@@ -122,11 +122,12 @@ the device it reads as flicker. Of the 40 Archive games that make sound in the s
 Kesha games and (one flash) Knumber Knower are affected; they lose their two-tick flashes and no other sound changes.
 
 ### Vibration
-With `"vibration": true` in a config, the motor (`engine_io.rumble()`) follows the bars: it starts when they turn `bordersound`,
-whatever colour that is, and stops when they go quiet, but never before `_PULSE` (6) frames. That minimum is there because of the
-34 Archive games that lit the bars in a scripted run, 8 do so for 4 frames or less at a time (the Breakout sample for 2), while the stock launcher
-buzzes for 90 ms to be felt. The setting is off by default: XO-CHIP music keeps the sound timer running, so those games (the
-Jub8 songs, Sk8, Super Octo Track XO) would vibrate without a break. The motor is switched off when a game ends and, in case of an error, when the
+With `"vibration": true` in a config, the motor (`engine_io.rumble()`) runs only while the bars show `bordersound`, whatever
+colour that is. A sound of up to `_SHORT` (10) ticks gives a tap of `_TAP` (2) frames at the start, so frequent effects (a dot
+eaten in Blinky) feel like a phone's key press; a longer one runs the motor until the bars go quiet. Each new sound counts, also one that
+starts before the last has ended. In scripted runs of the Archive games the sounds fall into two groups, 3 to 10 ticks and 15 or more.
+The setting is off by default: XO-CHIP music keeps the sound timer running, so those games (the Jub8 songs, Sk8, Super Octo
+Track XO) would vibrate without a break. The motor is switched off when a game ends and, in case of an error, when the
 program does. Volume does not affect it. How it feels can only be checked on a device.
 
 ### Config files
@@ -175,7 +176,7 @@ In a game MENU never reaches the program. Held for a second (`_HOLD`) it returns
 bottom border; a shorter press toggles Fn mode ("Fn" top left), in which no button reaches the game and A toggles the
 performance overlay (FPS, CPU, IDLE; see the comment above `perf_draw()`), UP/DOWN step the tickrate up/down along
 `_LADDER` and RIGHT/LEFT cycle the config's colours and Octo's six presets (`PALETTES`), the last two for testing and
-never saved. A config's `palette` names a preset (`palette_of()`), else Octo Classic; its `colors` override that
+never saved. B turns vibration on or off, also never saved. A config's `palette` names a preset (`palette_of()`), else Octo Classic; its `colors` override that
 preset one colour at a time (`start_palette()`), and that mix comes first in the RIGHT/LEFT list, before the six presets as they are. IDLE comes from `R[_SPARE]`, which `run()` fills
 at no per-instruction cost. The simulator's letterbox check looks only at the border rows no overlay uses (29-31 and 96-109), so the Fn tour (`tests/sim/tour_fn.txt`) can run with it on.
 

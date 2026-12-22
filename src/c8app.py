@@ -497,11 +497,12 @@ class Sound:
 
 
 # ---------------------------------------------------------------- vibration
-# With "vibration": true in a config the motor runs while the bars show bordersound. Many games beep for
-# only 2 to 4 frames, less than a motor needs to get going, so it always runs for at least _PULSE frames.
-# Strength and length are close to the stock launcher's own menu buzz (0.5 for 90 ms).
-_PULSE = const(6)
-_POWER = 0.5
+# With "vibration": true in a config the motor runs while the bars show bordersound. For a sound of up to
+# _SHORT ticks that is only a tap of _TAP frames, like a phone's key press: games use those for things that
+# happen all the time (a dot eaten, a ball bouncing). The next length games use is about 15 ticks.
+_SHORT = const(10)
+_TAP = const(2)
+_POWER = 0.25                   # 0 to 1. The stock launcher's menu buzz is 0.5 for 90 ms
 
 
 # ---------------------------------------------------------------- screens
@@ -622,6 +623,7 @@ def details(title, name):
 #   RIGHT/LEFT  next/previous colour palette: the config's own (its "palette" preset, or Octo
 #            Classic, with its colours over it; only if it gives any colour), then Octo's six
 #            presets as they are. Not saved: each game starts on the config's own palette.
+#   B        vibration on/off. Not saved: each game starts with the config's "vibration".
 # Fn mode is off at the start of each game.
 # The overlay, top right of the top border, is updated once a second:
 #   FPS   frames run per second (60 is full speed)
@@ -707,8 +709,9 @@ def play(name, game, sound):
     saved_at = ticks_add(ticks_ms(), -1000)
     shown = None                # sound indicator on screen; None forces a first paint
     vib = cfg.get('vibration') is True
-    motor = False
-    motor_left = 0              # frames until the motor may stop
+    motor = False               # is it running?
+    motor_left = 0              # frames the current sound may still run it
+    last_st = 0                 # sound timer a frame ago
     sound.load()
     gc.collect()
     held = pad()                # ignore the A press that started the game
@@ -761,6 +764,11 @@ def play(name, game, sound):
                 msg = 'PALETTE ' + pals[pal_i][0]
                 msg_until = ticks_add(ticks_ms(), 2000)
                 redraw = True
+            if hit & _B:
+                vib = not vib
+                msg = 'VIBRATION ' + ('ON' if vib else 'OFF')
+                msg_until = ticks_add(ticks_ms(), 2000)
+                redraw = True
             if hit & (_UP | _DOWN):
                 rep = hit & (_UP | _DOWN)
                 rep_at = ticks_add(ticks_ms(), 400)
@@ -792,15 +800,16 @@ def play(name, game, sound):
             sound.load()
         sound.set(core.R[4] > 0)    # every tick of ST is audible
         buzz = core.buzzing()       # bars: the same rule core.blit uses
-        if vib:
+        st = core.R[4]
+        if buzz and st != last_st - 1:      # not just counting down: a sound started
+            motor_left = _TAP if st <= _SHORT else st
+        elif motor_left:
             motor_left -= 1
-            if buzz and not motor:
-                motor = True
-                motor_left = _PULSE
-                engine_io.rumble(_POWER)
-            elif motor and not buzz and motor_left <= 0:
-                motor = False
-                engine_io.rumble(0)
+        last_st = st
+        on = vib and buzz and motor_left > 0
+        if on != motor:
+            motor = on
+            engine_io.rumble(_POWER if on else 0)
         # repaint when the picture changed or the letterbox bars need recolouring
         if core.R[14] or buzz != shown or redraw:
             core.R[14] = 0

@@ -1,7 +1,7 @@
 # Vibration checks ("vibration": true in a config). Runs inside the simulator, which has loaded c8app:
 #   python3 tests/run_sim.py <engine repo> <install dir> tests/test_vibration.py <outdir> [micropython]
-# The motor starts with the sound indicator (the bars turning bordersound), runs at least _PULSE frames
-# so that short beeps can be felt, stops with the indicator otherwise, and is always off after a game.
+# The motor runs only while the bars show bordersound: a tap (_TAP frames) for each sound of up to _SHORT
+# ticks, all the way for longer ones. B in Fn mode turns it on or off, and it is always off after a game.
 import sys
 
 motor = sys.modules['engine_io'].calls      # (us, intensity) of every rumble() call
@@ -50,23 +50,61 @@ for cfg in ({}, {'vibration': False}, {'vibration': 1}, {'vibration': 'true'}, {
 assert lengths(beeps((30, 60))) == [29], lengths(beeps((30, 60)))
 # sounds that never light the bars never start the motor
 assert lengths(beeps((1, 20), (2, 20))) == []
-# short beeps are stretched to six frames, so they can be felt; seven ticks need no stretching
-assert lengths(beeps((3, 20), (5, 20), (7, 20), (8, 20))) == [6, 6, 6, 7]
-# a second beep while the first pulse still runs doesn't cut it short, or restart it once it is over
-got = run(beeps((3, 5), (3, 20)), ON)
-assert len(got) == 1 and 6 <= got[0][1] <= 8, got
+# short beeps are a quick tap, however long they are up to _SHORT ticks; longer ones last as long as the bars
+assert lengths(beeps((3, 20), (5, 20), (10, 20), (11, 20), (15, 30))) == [2, 2, 2, 10, 14]
+# a beep that starts while the last one still sounds gets its own tap, though the bars never go quiet
+assert lengths(beeps((10, 5), (10, 5), (10, 20))) == [2, 2, 2]
+# a short sound that replaces a long one ends the long buzz with a tap, and the other way round
+assert lengths(beeps((100, 20), (5, 20))) == [22]
+assert lengths(beeps((10, 5), (40, 60))) == [2, 39]
+# a sound cut off by the game (sound timer set to 0) stops the motor
+assert lengths(beeps((100, 20), (0, 20))) == [20]
 # the colour of the bars doesn't matter, nor does an inaudible difference between the two
 same = dict(ON, colors={'borderquiet': '#000000', 'bordersound': '#000000'})
 assert [n for _, n in run(beeps((30, 60)), same)] == [29]
 # the motor is only told about changes, not every frame
 run(beeps((200, 250)), ON)
 assert len(motor) <= 4, motor
-# the game ends (00FD) in the middle of a sound, and in the middle of a stretched one
+# the game ends (00FD) in the middle of a sound, and in the middle of a tap
 assert len(run(beeps((100, 10)), ON)) == 1
-assert len(run(beeps((3, 4)), ON)) == 1
+assert len(run(beeps((5, 1)), ON)) == 1
+
+# Fn mode: B turns vibration on or off for this run of the game, whatever the config says. Outside Fn mode B
+# is the game's button. buttons: (from ms, to ms, mask) counted from the start of the game
+buttons = []
+
+
+def pad():
+    t = ticks_diff(ticks_ms(), began)
+    m = 0
+    for a, b, mask in buttons:
+        if a <= t < b:
+            m |= mask
+    return m
+
+
+def press(cfg, *when):
+    global began
+    buttons[:] = when
+    began = ticks_ms()
+    # four sounds, starting at about 0, 1, 2 and 3 seconds
+    return [t // 60 for t, _ in run(beeps((20, 60), (20, 60), (20, 60), (20, 60)), cfg)]
+
+
+FN1, FN2 = (300, 400, 256), (1300, 1400, 256)
+assert press({}, FN1, (600, 700, 32)) == [1, 2, 3], 'B turns it on'
+assert press(ON, FN1, (600, 700, 32)) == [0], 'B turns it off'
+assert press(ON, FN1, (600, 700, 32), (1600, 1700, 32)) == [0, 2, 3], 'off and on again'
+assert press(ON, (600, 700, 32)) == [0, 1, 2, 3], 'not in Fn mode: nothing happens'
+assert press(ON, FN1, FN2, (1600, 1700, 32)) == [0, 1, 2, 3], 'Fn mode left again: nothing happens'
+assert press(ON) == [0, 1, 2, 3], 'not remembered from the last game'
+# turned off in the middle of a sound, the motor stops at once
+buttons[:] = [(100, 200, 256), (300, 400, 32)]
+began = ticks_ms()
+got = run(beeps((200, 220)), ON)
+assert len(got) == 1 and 15 <= got[0][1] <= 21, got
 
 # holding MENU to quit in the middle of a sound stops it too
-real_pad = pad
 began = ticks_ms()
 
 
