@@ -26,12 +26,16 @@
 4590 hold
 4800 shot 05_tickrate
 6900 shot 06_message_gone
+# B: vibration on (Breakout's config doesn't ask for it)
+7000 hold b
+7090 hold
+7300 shot 06b_vibration
 # a short MENU press: Fn mode off; the perf counter and the palette stay
-7000 hold menu
-7100 hold
-7400 shot 07_fn_off
+9500 hold menu
+9600 hold
+9900 shot 07_fn_off
 # MENU held a second: back to the list
-8000 hold menu
-9200 hold
-9500 shot 08_picker
-9600 end
+10500 hold menu
+11700 hold
+12000 shot 08_picker
+12100 end

@@ -1,7 +1,7 @@
 # CHIP-8 / S-CHIP / XO-CHIP for the Thumby Color
 
 An interpreter for the Thumby Color (RP2350, MicroPython + the Tiny Game Engine, as run by stock
-firmware and Thumby One). ROM picker, details page, per-game config files, favorites, XO-CHIP audio.
+firmware and Thumby One). ROM picker, details page, per-game config files, favorites, XO-CHIP audio, optional vibration.
 The device-side user documentation is `src/readme.txt`; this file is for whoever works on the code.
 
 ## Layout
@@ -50,7 +50,7 @@ MPY=/path/to/micropython ENGINE=/path/to/TinyCircuits-Tiny-Game-Engine SUITE=/pa
 ./check.sh suite favorites          # or only some steps
 ```
 
-Steps: `vipercheck`, `build`, `files`, `suite`, `indicator`, `favorites`, `favtour`, `fntour`, `config`, `rules`, `quirks`, `fonts`, `romlist`, `tour`, `portable`. The header of
+Steps: `vipercheck`, `build`, `files`, `suite`, `indicator`, `vibration`, `favorites`, `favtour`, `fntour`, `config`, `rules`, `quirks`, `fonts`, `romlist`, `tour`, `portable`. The header of
 `check.sh` says what each one covers and which script it runs; each of those scripts can be run on its own.
 
 - **Simulator** (`tests/sim/sim.py`, driven by `tests/run_sim.py`): runs the real `c8app.py` on desktop MicroPython with
@@ -121,13 +121,24 @@ does not light them either: Octo's one-frame flash from such a sound (Skyward's 
 the device it reads as flicker. Of the 40 Archive games that make sound in the scripted runs, only Skyward, Red October, Knight, the three
 Kesha games and (one flash) Knumber Knower are affected; they lose their two-tick flashes and no other sound changes.
 
+### Vibration
+With `"vibration": true` in a config, the motor (`engine_io.rumble()`) runs only while the bars show `bordersound`, whatever
+colour that is. A sound of up to `_SHORT` (10) ticks gives a tap of `_TAP` (2) frames at the start, so frequent effects (a dot
+eaten in Blinky) feel like a phone's key press; a longer one gives such a tap every `_BEAT` (4) frames until the bars go quiet, a
+pulsing rumble instead of a steady buzz. The idea came from the lightning in An Evening to Die For, which beeps for 5 ticks every
+5 frames. Each new sound counts, also one that starts before the last has ended, but taps are never closer than `_BEAT`. In scripted
+runs of the Archive games the sounds fall into two groups, 3 to 10 ticks and 15 or more.
+The setting is off by default: XO-CHIP music keeps the sound timer running, so those games (the Jub8 songs, Sk8, Super Octo
+Track XO) would vibrate without a break. The motor is switched off when a game ends and, in case of an error, when the
+program does. Volume does not affect it. How it feels can only be checked on a device.
+
 ### Config files
 `foo.ch8` is described by `foo.ch8.json` (format in `src/readme.txt`). The details page shows the platform and `desc`.
 Convention for descriptions (used for the sample ROMs): first line `By <authors>, released <date>`, then the description,
 and the controls last, in Thumby buttons. S-CHIP flag registers are saved to `foo.ch8.sav`, at most once a second.
 
 ### Favorites
-`R` toggles a favorite in the picker and on the details page. They are kept in `c8app.sav` in the program's folder, one
+`B` toggles a favorite in the picker and on the details page. They are kept in `c8app.sav` in the program's folder, one
 ROM file name per line, sorted first (in yellow) and alphabetically within each group. At startup the list is read and any
 ROM that is missing, unreadable or an invalid size is dropped, and the file rewritten. Damaged lines are dropped the same way.
 
@@ -160,6 +171,7 @@ the work in a low-tickrate game's frame, so those run about 20% faster (instruct
 `tools/armemu/`, with QEMU's `-icount`).
 
 ### Buttons
+In the picker and on the details page A selects, B toggles a favorite and MENU goes back, as in the other ThumbyOne slots.
 `pad()` reads GPIO_IN directly (`0xD0000000`), with the pin table in `_PINS`. Config `keys` map buttons to keypad keys. If
 `keys` is given, only the listed buttons do anything.
 
@@ -167,7 +179,7 @@ In a game MENU never reaches the program. Held for a second (`_HOLD`) it returns
 bottom border; a shorter press toggles Fn mode ("Fn" top left), in which no button reaches the game and A toggles the
 performance overlay (FPS, CPU, IDLE; see the comment above `perf_draw()`), UP/DOWN step the tickrate up/down along
 `_LADDER` and RIGHT/LEFT cycle the config's colours and Octo's six presets (`PALETTES`), the last two for testing and
-never saved. A config's `palette` names a preset (`palette_of()`), else Octo Classic; its `colors` override that
+never saved. B turns vibration on or off, also never saved. A config's `palette` names a preset (`palette_of()`), else Octo Classic; its `colors` override that
 preset one colour at a time (`start_palette()`), and that mix comes first in the RIGHT/LEFT list, before the six presets as they are. IDLE comes from `R[_SPARE]`, which `run()` fills
 at no per-instruction cost. The simulator's letterbox check looks only at the border rows no overlay uses (29-31 and 96-109), so the Fn tour (`tests/sim/tour_fn.txt`) can run with it on.
 

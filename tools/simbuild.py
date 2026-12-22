@@ -18,6 +18,8 @@ src/c8app.py into plain Python that it can run:
 The device build (tools/build.py) is not affected. Every rewrite is checked to match exactly where it
 expects to, so a change to the sources that it no longer fits stops the build instead of slipping through.
 tests/test_portable.py checks the portable core against the device core."""
+import ast
+import builtins
 import os
 import re
 import shutil
@@ -127,7 +129,7 @@ class Sound:
 
 def portable_app(text):
     text = sub(text, 'from machine import mem32\n', '')
-    text = sub(text, 'import rp2\nimport uctypes\n', 'import engine_io\n')
+    text = sub(text, 'import rp2\nimport uctypes\n', '')
     text = sub(text, "_PINS = b'\\x01\\x03\\x00\\x02\\x15\\x19\\x06\\x16\\x1a'   # GPIO for the above + MENU\n",
                '_BUTTONS = (engine_io.UP, engine_io.DOWN, engine_io.LEFT, engine_io.RIGHT, engine_io.A,\n'
                '            engine_io.B, engine_io.LB, engine_io.RB, engine_io.MENU)\n')
@@ -141,11 +143,28 @@ def portable_app(text):
     text = sub(text, 'engine_draw.update()', 'engine.tick()', 2)
     text = sub(text, '        if core.R[14] or buzz != shown or redraw:\n',
                '        if True:                # engine.tick() clears the screen after showing it\n')
-    wait = '    while pad():                # don\'t leak the B press to the launcher\n'
+    wait = '    while pad():                # don\'t leak the MENU press to the launcher\n'
     text = sub(text, wait + '        sleep_ms(20)\n', wait + '        engine.tick()\n        sleep_ms(20)\n')
     text = strip_viper(text)
     assert 'ptr' not in text and '@micropython' not in text and 'mem32' not in text and 'rp2' not in text
     return NOTE % 'c8app.py' + text
+
+
+def check_names(name, text):
+    """Stop if the rewritten file uses a name it no longer defines, for example a constant that was
+    in a part that is replaced. It would only show as a crash in the simulator."""
+    used, known = set(), set(dir(builtins)) | {'__file__', '__name__'}
+    for n in ast.walk(ast.parse(text)):
+        if isinstance(n, ast.Name):
+            (used if isinstance(n.ctx, ast.Load) else known).add(n.id)
+        elif isinstance(n, (ast.FunctionDef, ast.ClassDef)):
+            known.add(n.name)
+        elif isinstance(n, ast.arg):
+            known.add(n.arg)
+        elif isinstance(n, ast.alias):
+            known.add((n.asname or n.name).split('.')[0])
+    if used - known:
+        sys.exit('simbuild: %s uses undefined names: %s' % (name, ', '.join(sorted(used - known))))
 
 
 def add(z, name, data):
@@ -168,7 +187,7 @@ def main():
     os.makedirs(APP)
     for name, fix in (('c8core.py', portable_core), ('c8app.py', portable_app)):
         out = fix(open(os.path.join(SRC, name)).read())
-        compile(out, name, 'exec')          # at least valid Python
+        check_names(name, out)              # valid Python, and nothing it needs was cut
         open(os.path.join(APP, name), 'w', newline='').write(out)
     for name in sorted(os.listdir(SRC)):
         if name not in SKIP and os.path.isfile(os.path.join(SRC, name)):

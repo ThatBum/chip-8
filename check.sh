@@ -17,6 +17,7 @@
 #   build       compiles the .mpy files and zips, and regenerates simbuild/ (tools/build.py)
 #   suite       Timendus test suite against the core, all three platforms        (tests/run_suite.py)
 #   indicator   sound indicator bars follow the sound timer like Octo's            (tests/test_indicator.py)
+#   vibration   the vibration motor follows the sound indicator, and is off after a game (tests/test_vibration.py)
 #   favorites   favorites list: order, saving, pruning                             (tests/test_favorites.py)
 #   favtour     favorites on screen, checked from screenshots                      (tests/sim/tour_favs.txt)
 #   fntour      Fn mode: label, perf counter, palette, tickrate, hold to quit      (tests/sim/tour_fn.txt)
@@ -30,7 +31,7 @@
 #   portable    the web simulator's plain Python core against the device core      (tests/test_portable.py)
 cd "$(dirname "$0")"
 MPY=${MPY:-micropython}
-STEPS=${*:-vipercheck build files suite indicator favorites favtour fntour config rules quirks fonts romlist tour portable}
+STEPS=${*:-vipercheck build files suite indicator vibration favorites favtour fntour config rules quirks fonts romlist tour portable}
 WORK=$(mktemp -d -t c8check-XXXXXX)
 failed=()
 
@@ -52,6 +53,8 @@ for step in $STEPS; do
                     ! grep -q 'differ' "$WORK/suite.txt" ;;
         indicator)  install_dir && sim "$WORK/inst" tests/test_indicator.py "$WORK/out" | tee "$WORK/o.txt" &&
                     grep -q 'indicator checks passed' "$WORK/o.txt" ;;
+        vibration)  install_dir && sim "$WORK/inst" tests/test_vibration.py "$WORK/out" | tee "$WORK/o.txt" &&
+                    grep -q 'vibration checks passed' "$WORK/o.txt" ;;
         favorites)  install_dir && sim "$WORK/inst" tests/test_favorites.py "$WORK/out" | tee "$WORK/o.txt" &&
                     grep -q 'favorites checks passed' "$WORK/o.txt" ;;
         favtour)    install_dir && sim "$WORK/inst" tests/sim/tour_favs.txt "$WORK/out" >/dev/null &&

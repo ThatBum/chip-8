@@ -82,6 +82,6 @@
 41340 hold menu
 42440 hold
 42750 shot 20_picker_end
-42850 hold b
+42850 hold menu
 42940 hold
 43950 end

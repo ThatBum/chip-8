@@ -25,7 +25,7 @@ def legend_mid(px):
 
 s = shot('01_picker_none')
 assert all(row(s, i, YELLOW) == 0 for i in range(3)), 'no favorites yet, nothing yellow'
-assert legend_mid(s), 'R:Fav shows for a playable game'
+assert legend_mid(s), 'B:Fav shows for a playable game'
 
 s = shot('02_fav_moved_to_top')
 assert row(s, 0, YELLOW) > 128 * 8, 'the new favorite is the top row, selected (yellow bar)'
