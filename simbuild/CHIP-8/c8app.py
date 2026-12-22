@@ -178,9 +178,10 @@ def frame_ui(title, since, left, right, top, shown, total, mid=''):
         fill(126, 0, 2, 11, _ACCENT)
     fill(0, 117, 128, 11, _GREY)
     text(left, 3, 119, _WHITE)
-    if mid:
-        text(mid, (128 - width(mid)) // 2, 119, _WHITE)
-    text(right, 125 - width(right), 119, _WHITE)
+    x = 125 - width(right)
+    if mid:                     # centred in the space between the other two
+        text(mid, (3 + width(left) + x - width(mid)) // 2, 119, _WHITE)
+    text(right, x, 119, _WHITE)
     engine.tick()
     sleep_ms(25)
 
@@ -452,7 +453,7 @@ def picker(games, sel):
     top = 0
     while True:
         k = pressed()
-        if k & _B:
+        if k & _MENU:
             return -1
         if n:
             old = sel
@@ -469,7 +470,7 @@ def picker(games, sel):
                 ok = rom_ok(games[sel][2])
             if k & _A:
                 return sel
-            if k & _R and ok:
+            if k & _B and ok:
                 name = games[sel][2]
                 toggle_fav(name)
                 sel = resort(games, name)
@@ -489,11 +490,11 @@ def picker(games, sel):
                 fill(123, y, 5, 10, 0)
         mid = ''
         if ok:
-            mid = 'R:Unfav' if games[sel][2] in FAVS else 'R:Fav'
+            mid = 'B:Unfav' if games[sel][2] in FAVS else 'B:Fav'
         if not n:
             for i, line in enumerate(['No ROMs found.', '', 'Copy .ch8 files to:'] + wrap(ROMS, 120)):
                 text(line, 3, 16 + 9 * i, _WHITE)
-        frame_ui('CHIP-8 GAMES', since, 'A:Select' if n else '', 'B:Quit', top, 10, n, mid)
+        frame_ui('CHIP-8 GAMES', since, 'A:Select' if n else '', 'MENU:Quit', top, 10, n, mid)
 
 
 def read_rom(name):
@@ -527,11 +528,11 @@ def details(title, name):
     since = ticks_ms()
     while True:
         k = pressed()
-        if k & _B:
+        if k & _MENU:
             return None
         if k & _A and not error:
             return n, plat, cfg
-        if k & _R and not error:
+        if k & _B and not error:
             toggle_fav(name)
         if k & _UP:
             top -= 1
@@ -547,8 +548,8 @@ def details(title, name):
             text(lines[i], 3, 15 + 9 * (i - top), _ACCENT if i < head else _WHITE)
         mid = ''
         if not error:
-            mid = 'R:Unfav' if name in FAVS else 'R:Fav'
-        frame_ui(title, since, '' if error else 'A:Play', 'B:Back', top, 11, len(lines), mid)
+            mid = 'B:Unfav' if name in FAVS else 'B:Fav'
+        frame_ui(title, since, '' if error else 'A:Play', 'MENU:Back', top, 11, len(lines), mid)
 
 
 # ---------------------------------------------------------------- in-game controls and overlay
@@ -843,7 +844,7 @@ def main():
     finally:
         sound.close()
         engine_io.rumble(0)     # in case a game stopped on an error
-    while pad():                # don't leak the B press to the launcher
+    while pad():                # don't leak the MENU press to the launcher
         engine.tick()
         sleep_ms(20)
     engine.reset()

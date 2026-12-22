@@ -4,14 +4,14 @@
 390 hold
 490 hold down
 580 hold
-680 hold r
+680 hold b
 770 hold
 1000 shot 02_fav_moved_to_top
 1100 hold down
 1190 hold
 1290 hold down
 1380 hold
-1480 hold r
+1480 hold b
 1570 hold
 1800 shot 03_two_favs
 1900 hold down
@@ -19,13 +19,13 @@
 2090 hold a
 2180 hold
 2500 shot 04_details_nonfav
-2600 hold r
+2600 hold b
 2690 hold
 2900 shot 05_details_fav
-3000 hold b
+3000 hold menu
 3090 hold
 3400 shot 06_back_in_picker
-3500 hold r
+3500 hold b
 3590 hold
 3900 shot 07_unfav_in_picker
 4000 end

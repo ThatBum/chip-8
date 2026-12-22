@@ -141,7 +141,7 @@ def portable_app(text):
     text = sub(text, 'engine_draw.update()', 'engine.tick()', 2)
     text = sub(text, '        if core.R[14] or buzz != shown or redraw:\n',
                '        if True:                # engine.tick() clears the screen after showing it\n')
-    wait = '    while pad():                # don\'t leak the B press to the launcher\n'
+    wait = '    while pad():                # don\'t leak the MENU press to the launcher\n'
     text = sub(text, wait + '        sleep_ms(20)\n', wait + '        engine.tick()\n        sleep_ms(20)\n')
     text = strip_viper(text)
     assert 'ptr' not in text and '@micropython' not in text and 'mem32' not in text and 'rp2' not in text

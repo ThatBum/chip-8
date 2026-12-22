@@ -90,8 +90,13 @@ assert FAVS == {'b.ch8'}, FAVS
 wipe()
 
 # the three legend texts never run into each other
-for left in ('A:Select', 'A:Play'):
-    for mid in ('R:Fav', 'R:Unfav'):
-        x = (128 - width(mid)) // 2
-        assert 3 + width(left) + 2 <= x and x + width(mid) + 2 <= 125 - width('B:Quit'), (left, mid)
+drawn = []
+text = lambda s, x, y, c: drawn.append((s, x))
+for left, right in (('A:Select', 'MENU:Quit'), ('A:Play', 'MENU:Back')):
+    for mid in ('B:Fav', 'B:Unfav'):
+        del drawn[:]
+        frame_ui('', 0, left, right, 0, 1, 1, mid)
+        a, b, c = [d for d in drawn if d[0]]
+        assert (a[0], b[0], c[0]) == (left, mid, right), drawn
+        assert a[1] + width(left) + 3 <= b[1] and b[1] + width(mid) + 3 <= c[1], drawn
 print('favorites checks passed')

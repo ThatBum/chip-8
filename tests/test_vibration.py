@@ -46,39 +46,38 @@ ON = {'vibration': True}
 # off unless the config says true (and only true, like the quirks)
 for cfg in ({}, {'vibration': False}, {'vibration': 1}, {'vibration': 'true'}, {'vibration': None}):
     assert run(beeps((30, 60)), cfg) == [], cfg
-# a long sound: 2 frames on, 3 off, for as long as the bars show bordersound (one tick less than the sound)
-got = run(beeps((30, 60)), ON)
-assert [t - got[0][0] for t, _ in got] == [0, 5, 10, 15, 20, 25] and [n for _, n in got] == [2] * 6, got
+# a long sound: 2 frames on, 2 off, for as long as the bars show bordersound (one tick less than the sound)
+got = run(beeps((31, 60)), ON)
+assert [t - got[0][0] for t, _ in got] == [0, 4, 8, 12, 16, 20, 24, 28] and [n for _, n in got] == [2] * 8, got
 # sounds that never light the bars never start the motor
 assert lengths(beeps((1, 20), (2, 20))) == []
 # up to _SHORT ticks it is a single tap; from there on the taps repeat
 assert lengths(beeps((3, 20))) == [2] and lengths(beeps((5, 20))) == [2] and lengths(beeps((10, 20))) == [2]
-assert lengths(beeps((11, 20))) == [2, 2] and lengths(beeps((15, 30))) == [2, 2, 2]
-# the lightning in An Evening to Die For: ten 5-tick beeps, 5 frames apart. A long sound feels the same
+assert lengths(beeps((11, 20))) == [2, 2, 2] and lengths(beeps((15, 30))) == [2, 2, 2, 2]
+# the lightning in An Evening to Die For: ten 5-tick beeps, 5 frames apart, each felt
 storm = run(beeps(*[(5, 5)] * 10), ON)
-rumble = run(beeps((50, 60)), ON)
-assert storm == rumble and len(storm) == 10, (storm, rumble)
+assert [t - storm[0][0] for t, _ in storm] == list(range(0, 50, 5)) and [n for _, n in storm] == [2] * 10, storm
 # a beep that starts while the last one still sounds gets its own tap, though the bars never go quiet
 assert lengths(beeps((10, 6), (10, 6), (10, 20))) == [2, 2, 2]
 # music sets the sound timer over and over: that keeps the rhythm, and is never a steady buzz
 for st in (5, 16):
     got = run(beeps(*[(st, 1)] * 40), ON)
     gaps = [got[i + 1][0] - got[i][0] for i in range(len(got) - 1)]
-    assert len(got) >= 7 and max(n for _, n in got) == 2 and min(gaps) >= 5 and max(gaps) <= 6, (st, got)
+    assert len(got) >= 7 and max(n for _, n in got) == 2 and min(gaps) >= 4 and max(gaps) <= 6, (st, got)
 # a short sound that replaces a long one ends the rumble with one tap, and the other way round
-assert lengths(beeps((100, 20), (10, 20))) == [2] * 5
-assert lengths(beeps((10, 5), (16, 60))) == [2] * 4
+assert lengths(beeps((100, 22), (10, 20))) == [2] * 7
+assert lengths(beeps((10, 5), (16, 60))) == [2] * 5
 # a sound cut off by the game (sound timer set to 0) stops the motor
-assert lengths(beeps((100, 20), (0, 20))) == [2] * 4
+assert lengths(beeps((100, 22), (0, 20))) == [2] * 6
 # the colour of the bars doesn't matter, nor does an inaudible difference between the two
 same = dict(ON, colors={'borderquiet': '#000000', 'bordersound': '#000000'})
-assert [n for _, n in run(beeps((30, 60)), same)] == [2] * 6
+assert [n for _, n in run(beeps((31, 60)), same)] == [2] * 8
 # the motor is only told about changes, not every frame: on and off for each tap, and off at the end
 got = run(beeps((200, 250)), ON)
 assert len(motor) == 2 * len(got) + 1, motor
 # the game ends (00FD) in the middle of a sound, and in the middle of a tap
-got = run(beeps((100, 6)), ON)
-assert [t - got[0][0] for t, _ in got] == [0, 5], got          # the game ends one frame into the second tap
+got = run(beeps((100, 5)), ON)
+assert [t - got[0][0] for t, _ in got] == [0, 4], got          # the game ends one frame into the second tap
 assert len(run(beeps((5, 1)), ON)) == 1
 
 # Fn mode: B turns vibration on or off for this run of the game, whatever the config says. Outside Fn mode B
@@ -114,7 +113,7 @@ assert press(ON) == [0, 1, 2, 3], 'not remembered from the last game'
 buttons[:] = [(100, 200, 256), (300, 400, 32)]
 began = ticks_ms()
 got = run(beeps((200, 220)), ON)
-assert 3 <= len(got) <= 5 and got[-1][0] <= 21, got
+assert 4 <= len(got) <= 6 and got[-1][0] <= 21, got
 
 # holding MENU to quit in the middle of a sound stops it too
 began = ticks_ms()

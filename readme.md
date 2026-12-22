@@ -124,8 +124,8 @@ Kesha games and (one flash) Knumber Knower are affected; they lose their two-tic
 ### Vibration
 With `"vibration": true` in a config, the motor (`engine_io.rumble()`) runs only while the bars show `bordersound`, whatever
 colour that is. A sound of up to `_SHORT` (10) ticks gives a tap of `_TAP` (2) frames at the start, so frequent effects (a dot
-eaten in Blinky) feel like a phone's key press; a longer one gives such a tap every `_BEAT` (5) frames until the bars go quiet, a
-pulsing rumble instead of a steady buzz. That is the rhythm of the lightning in An Evening to Die For, which beeps for 5 ticks every
+eaten in Blinky) feel like a phone's key press; a longer one gives such a tap every `_BEAT` (4) frames until the bars go quiet, a
+pulsing rumble instead of a steady buzz. The idea came from the lightning in An Evening to Die For, which beeps for 5 ticks every
 5 frames. Each new sound counts, also one that starts before the last has ended, but taps are never closer than `_BEAT`. In scripted
 runs of the Archive games the sounds fall into two groups, 3 to 10 ticks and 15 or more.
 The setting is off by default: XO-CHIP music keeps the sound timer running, so those games (the Jub8 songs, Sk8, Super Octo
@@ -138,7 +138,7 @@ Convention for descriptions (used for the sample ROMs): first line `By <authors>
 and the controls last, in Thumby buttons. S-CHIP flag registers are saved to `foo.ch8.sav`, at most once a second.
 
 ### Favorites
-`R` toggles a favorite in the picker and on the details page. They are kept in `c8app.sav` in the program's folder, one
+`B` toggles a favorite in the picker and on the details page. They are kept in `c8app.sav` in the program's folder, one
 ROM file name per line, sorted first (in yellow) and alphabetically within each group. At startup the list is read and any
 ROM that is missing, unreadable or an invalid size is dropped, and the file rewritten. Damaged lines are dropped the same way.
 
@@ -171,6 +171,7 @@ the work in a low-tickrate game's frame, so those run about 20% faster (instruct
 `tools/armemu/`, with QEMU's `-icount`).
 
 ### Buttons
+In the picker and on the details page A selects, B toggles a favorite and MENU goes back, as in the other ThumbyOne slots.
 `pad()` reads GPIO_IN directly (`0xD0000000`), with the pin table in `_PINS`. Config `keys` map buttons to keypad keys. If
 `keys` is given, only the listed buttons do anything.
 
