@@ -78,7 +78,7 @@ for f in sorted(os.listdir(roms)):
     except ValueError as e:
         bad.append(f + '.json: not valid JSON: %s' % e)
         continue
-    known = {'title', 'platform', 'desc', 'tickrate', 'keys', 'colors', 'palette', 'quirks', 'font'}
+    known = {'title', 'platform', 'desc', 'tickrate', 'keys', 'colors', 'palette', 'quirks', 'font', 'vibration'}
     for k in set(cfg) - known:
         bad.append('%s.json: unknown key %r' % (f, k))
     if 'platform' in cfg and cfg['platform'] not in PLATFORMS + ('Auto',):
@@ -89,6 +89,8 @@ for f in sorted(os.listdir(roms)):
         bad.append('%s.json: font %r' % (f, cfg['font']))
     if 'palette' in cfg and str(cfg['palette']).lower().replace(' ', '') not in PALETTES:
         bad.append('%s.json: palette %r' % (f, cfg['palette']))
+    if not isinstance(cfg.get('vibration', False), bool):
+        bad.append('%s.json: vibration %r' % (f, cfg['vibration']))
     for k, v in cfg.get('quirks', {}).items():
         if k not in QUIRKS or not isinstance(v, bool):
             bad.append('%s.json: quirk "%s": %r' % (f, k, v))

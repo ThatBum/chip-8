@@ -32,6 +32,9 @@ Arcade; later work is small features and config/readme changes.
   label (`IDLE`, `SYNC` when the vblank quirk locks it to 60 Hz, `N/A` when the game is unpaced).
 - Config `palette` names a preset (`palette_of()`, `start_palette()`), else Octo Classic; config `colors`
   override it one by one. That mix gets its own first slot in the Fn palette list; the six presets stay as they are.
+- Config `vibration` (true/false, default false) runs the motor while the bars show `bordersound`, at least 6 frames
+  at a time (`_PULSE`, strength `_POWER`, both in `c8app.py`; readme.md "Vibration" says why). The simulator can't
+  show it: only a device can tell whether it feels right.
 - `tools/simbuild.py` rewrites the source into plain Python for the Thumby Color **web simulator** (no viper,
   buttons via `engine_io`, no sound). Output is committed in `simbuild/`. The device build does not run in
   the simulator and the simulator copy is not the device build.

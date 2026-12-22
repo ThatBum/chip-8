@@ -128,6 +128,18 @@ sys.modules['engine'] = e
 sys.modules['engine_main'] = Mod('engine_main')
 
 
+def rumble(intensity):
+    assert 0 <= intensity <= 1
+    io.calls.append((now, intensity))
+    note('rumble', intensity)
+
+
+io = Mod('engine_io')
+io.calls = []           # (time in us, intensity) of every call, for tests/test_vibration.py
+io.rumble = rumble
+sys.modules['engine_io'] = io
+
+
 class Mem32(dict):
     def __setitem__(self, k, v):
         if k == 0x50000440:

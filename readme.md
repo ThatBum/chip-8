@@ -1,7 +1,7 @@
 # CHIP-8 / S-CHIP / XO-CHIP for the Thumby Color
 
 An interpreter for the Thumby Color (RP2350, MicroPython + the Tiny Game Engine, as run by stock
-firmware and Thumby One). ROM picker, details page, per-game config files, favorites, XO-CHIP audio.
+firmware and Thumby One). ROM picker, details page, per-game config files, favorites, XO-CHIP audio, optional vibration.
 The device-side user documentation is `src/readme.txt`; this file is for whoever works on the code.
 
 ## Layout
@@ -50,7 +50,7 @@ MPY=/path/to/micropython ENGINE=/path/to/TinyCircuits-Tiny-Game-Engine SUITE=/pa
 ./check.sh suite favorites          # or only some steps
 ```
 
-Steps: `vipercheck`, `build`, `files`, `suite`, `indicator`, `favorites`, `favtour`, `fntour`, `config`, `rules`, `quirks`, `fonts`, `romlist`, `tour`, `portable`. The header of
+Steps: `vipercheck`, `build`, `files`, `suite`, `indicator`, `vibration`, `favorites`, `favtour`, `fntour`, `config`, `rules`, `quirks`, `fonts`, `romlist`, `tour`, `portable`. The header of
 `check.sh` says what each one covers and which script it runs; each of those scripts can be run on its own.
 
 - **Simulator** (`tests/sim/sim.py`, driven by `tests/run_sim.py`): runs the real `c8app.py` on desktop MicroPython with
@@ -120,6 +120,14 @@ is heard but never lights the bars. Going beyond Octo, a sound set to two ticks 
 does not light them either: Octo's one-frame flash from such a sound (Skyward's jump) is too brief to see in a browser, but on
 the device it reads as flicker. Of the 40 Archive games that make sound in the scripted runs, only Skyward, Red October, Knight, the three
 Kesha games and (one flash) Knumber Knower are affected; they lose their two-tick flashes and no other sound changes.
+
+### Vibration
+With `"vibration": true` in a config, the motor (`engine_io.rumble()`) follows the bars: it starts when they turn `bordersound`,
+whatever colour that is, and stops when they go quiet, but never before `_PULSE` (6) frames. That minimum is there because of the
+34 Archive games that lit the bars in a scripted run, 8 do so for 4 frames or less at a time (the Breakout sample for 2), while the stock launcher
+buzzes for 90 ms to be felt. The setting is off by default: XO-CHIP music keeps the sound timer running, so those games (the
+Jub8 songs, Sk8, Super Octo Track XO) would vibrate without a break. The motor is switched off when a game ends and, in case of an error, when the
+program does. Volume does not affect it. How it feels can only be checked on a device.
 
 ### Config files
 `foo.ch8` is described by `foo.ch8.json` (format in `src/readme.txt`). The details page shows the platform and `desc`.

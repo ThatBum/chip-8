@@ -127,7 +127,7 @@ class Sound:
 
 def portable_app(text):
     text = sub(text, 'from machine import mem32\n', '')
-    text = sub(text, 'import rp2\nimport uctypes\n', 'import engine_io\n')
+    text = sub(text, 'import rp2\nimport uctypes\n', '')
     text = sub(text, "_PINS = b'\\x01\\x03\\x00\\x02\\x15\\x19\\x06\\x16\\x1a'   # GPIO for the above + MENU\n",
                '_BUTTONS = (engine_io.UP, engine_io.DOWN, engine_io.LEFT, engine_io.RIGHT, engine_io.A,\n'
                '            engine_io.B, engine_io.LB, engine_io.RB, engine_io.MENU)\n')

@@ -4,6 +4,7 @@
 import engine_main     # noqa: F401  (imported only for its side effect: it boots the Tiny Game Engine)
 import engine
 import engine_draw
+import engine_io
 import gc
 import json
 import os
@@ -495,6 +496,14 @@ class Sound:
         mem32[_CC] = 0
 
 
+# ---------------------------------------------------------------- vibration
+# With "vibration": true in a config the motor runs while the bars show bordersound. Many games beep for
+# only 2 to 4 frames, less than a motor needs to get going, so it always runs for at least _PULSE frames.
+# Strength and length are close to the stock launcher's own menu buzz (0.5 for 90 ms).
+_PULSE = const(6)
+_POWER = 0.5
+
+
 # ---------------------------------------------------------------- screens
 def picker(games, sel):
     sync()
@@ -697,6 +706,9 @@ def play(name, game, sound):
     unsaved = False
     saved_at = ticks_add(ticks_ms(), -1000)
     shown = None                # sound indicator on screen; None forces a first paint
+    vib = cfg.get('vibration') is True
+    motor = False
+    motor_left = 0              # frames until the motor may stop
     sound.load()
     gc.collect()
     held = pad()                # ignore the A press that started the game
@@ -780,6 +792,15 @@ def play(name, game, sound):
             sound.load()
         sound.set(core.R[4] > 0)    # every tick of ST is audible
         buzz = core.buzzing()       # bars: the same rule core.blit uses
+        if vib:
+            motor_left -= 1
+            if buzz and not motor:
+                motor = True
+                motor_left = _PULSE
+                engine_io.rumble(_POWER)
+            elif motor and not buzz and motor_left <= 0:
+                motor = False
+                engine_io.rumble(0)
         # repaint when the picture changed or the letterbox bars need recolouring
         if core.R[14] or buzz != shown or redraw:
             core.R[14] = 0
@@ -844,6 +865,7 @@ def play(name, game, sound):
         elif wait < -50000:
             due = ticks_us()
     sound.set(False)
+    engine_io.rumble(0)
     save_flags(path, saved)
 
 
@@ -866,6 +888,7 @@ def main():
                 gc.collect()
     finally:
         sound.close()
+        engine_io.rumble(0)     # in case a game stopped on an error
     while pad():                # don't leak the B press to the launcher
         sleep_ms(20)
     engine.reset()
