@@ -1,0 +1,70 @@
+# The in-game menu in Breakout (run_sim.py <engine> <install dir> tests/sim/tour_menu.txt <out>; checked by check_menu_tour.py)
+# Picker order: 3D Viper Maze, Blinky (hi-res), Breakout, Glitch Ghost, Octopeg. Times are ms of virtual time.
+200 hold down
+290 hold
+400 hold down
+490 hold
+600 hold a
+690 hold
+1000 hold a
+1090 hold
+2000 shot 01_game
+# MENU pauses the game and opens the menu, on Tickrate
+2100 hold menu
+2200 hold
+2500 shot 02_menu
+# RIGHT: next tickrate step
+2600 hold right
+2690 hold
+2900 shot 03_tickrate
+# DOWN, RIGHT: next palette (the config's colors come first, then Octo Classic), in the small bar
+3000 hold down
+3090 hold
+3200 shot 04_palette_row
+3300 hold right
+3390 hold
+3600 shot 05_palette_bar
+# MENU: the whole menu again
+3700 hold menu
+3790 hold
+4000 shot 06_menu_again
+# DOWN, RIGHT: perf counter to Text; A does nothing here
+4100 hold down
+4190 hold
+4300 hold right
+4390 hold
+4500 hold a
+4590 hold
+4800 shot 07_perf_row
+# MENU: play on with the text
+4900 hold menu
+4990 hold
+6500 shot 08_text
+# MENU, DOWN, DOWN, RIGHT, MENU: the graph as well
+6600 hold menu
+6690 hold
+6800 hold down
+6890 hold
+7000 hold down
+7090 hold
+7200 hold right
+7290 hold
+7400 hold menu
+7490 hold
+# play a little, so the lines have something to show
+8000 hold left
+8600 hold right
+9400 hold left
+10000 hold
+14500 shot 09_full
+# MENU, UP: around to Quit
+14600 hold menu
+14690 hold
+14800 hold up
+14890 hold
+15100 shot 10_quit_row
+# A: back to the list
+15200 hold a
+15290 hold
+15600 shot 11_picker
+15700 end

@@ -13,7 +13,8 @@ src/c8app.py into plain Python that it can run:
   core  the viper/native decorators go, ptrN(buf) becomes buf, the byte stores that relied on viper
         truncating to 8 bits are masked, and blit() is replaced by a plain Python version.
   app   buttons are read through engine_io, the screen is shown with engine.tick() (which is also what
-        refreshes engine_io's button state), and the sound is off: the simulator has no audio output.
+        refreshes engine_io's button state), graph() is replaced by a plain Python version, and the
+        sound is off: the simulator has no audio output.
 
 The device build (tools/build.py) is not affected. Every rewrite is checked to match exactly where it
 expects to, so a change to the sources that it no longer fits stops the build instead of slipping through.
@@ -58,8 +59,8 @@ def strip_viper(text):
 
 CORE_BLIT = '''def blit(dst):
     """Paint the whole 128x128 RGB565 buffer: FB on rows 32..95, and the letterbox
-    bars above and below in the quiet colour (PAL[4]) or, while a sound is playing,
-    the buzz colour (PAL[5]). Plain Python version of the device's viper blit."""
+    bars above and below in the quiet color (PAL[4]) or, while a sound is playing,
+    the buzz color (PAL[5]). Plain Python version of the device's viper blit."""
     c = PAL[4]
     if R[_ST] > 1 and R[_LOUD]:
         c = PAL[5]
@@ -127,6 +128,26 @@ class Sound:
 '''
 
 
+APP_GRAPH = '''def graph(dst, ring, cols, head: int):
+    """Draws the lines, two pixels per sample. head is the oldest sample. Plain version of the device's."""
+    s = 0
+    while s < 3:
+        prev = 0
+        i = 0
+        while i < 64:
+            y = ring[(s << 6) + ((head + i) & 63)]
+            if y:
+                prev = prev or y
+                fill(2 * i, min(prev, y), 1, abs(prev - y) + 1, cols[s])
+                fill(2 * i + 1, y, 1, 1, cols[s])
+            prev = y
+            i += 1
+        s += 1
+
+
+'''
+
+
 def portable_app(text):
     text = sub(text, 'from machine import mem32\n', '')
     text = sub(text, 'import rp2\nimport uctypes\n', '')
@@ -141,7 +162,9 @@ def portable_app(text):
     # engine.tick() shows the screen like engine_draw.update(), and also reads the buttons. It then clears
     # the next buffer, so a game is repainted every frame instead of only when its picture changed.
     text = sub(text, 'engine_draw.update()', 'engine.tick()', 2)
-    text = sub(text, '        if core.R[14] or buzz != shown or redraw:\n',
+    a, b = cut(text, '@micropython.viper\ndef graph(', 'def row_of(')
+    text = text[:a] + APP_GRAPH + text[b:]
+    text = sub(text, '        if changed or redraw:\n',
                '        if True:                # engine.tick() clears the screen after showing it\n')
     wait = '    while pad():                # don\'t leak the MENU press to the launcher\n'
     text = sub(text, wait + '        sleep_ms(20)\n', wait + '        engine.tick()\n        sleep_ms(20)\n')

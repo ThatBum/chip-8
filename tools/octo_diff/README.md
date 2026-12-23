@@ -15,7 +15,7 @@ Setup (once):
 3. `python3 keys.py <work>` writes the four input scripts `script0..3.txt` (1800 frames each).
 4. `node octo_ref.js <Octo>/js/emulator.js <archive> <work>` writes `ref/<game>.json` (Octo's CRCs).
    It also writes `st_octo.json` (per-frame border state) and `info.json`.
-5. `node extract_fonts.js <Octo>/js/emulator.js <this folder>/fonts.json` (the data for Octo's "fish" font, which the core does not have).
+5. `node extract_fonts.js <Octo>/js/emulator.js <this folder>/fonts.json`: Octo's font tables as JSON, to compare the core's with.
 
 Using it:
 - `micropython all.py <src dir>` lists every game that is not frame-exact in the mode chosen in `mode.json`.
@@ -29,5 +29,5 @@ Using it:
   `python3 cmp.py`: pixel and memory diff at one frame.
 
 Pitfalls this harness hit (both are fixed in `octo_ref.js`; see readme.md, note 5):
-- Octo's page ignores `enableXO: false`; honouring it truncated memory to 4 KB.
+- Octo's page ignores `enableXO: false`; honoring it truncated memory to 4 KB.
 - Octo's default `importFlags` returns zeros; the real page keeps the flag registers between loads.

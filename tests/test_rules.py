@@ -1,4 +1,4 @@
-# Core behaviours checked with tiny hand-made programs:
+# Core behaviors checked with tiny hand-made programs:
 #   - EX9E/EXA1 with a register above 15 names no key: EX9E never skips, EXA1 always does (Octo's rule,
 #     readme.md note 1).
 #   - The small font lives at address 0 and the big one at 0x50, as in Octo. reset() clears the call stack.
@@ -69,7 +69,7 @@ for name in sorted(os.listdir(roms)):
         b = (binascii.crc32(core.MEM), list(core.R), binascii.crc32(core.FB), bytes(core.V))
         assert a == b, (name, pf)
 
-# FX75 / FX85: the flag registers the app saves to foo.ch8.sav (S-CHIP and XO-CHIP only)
+# FX75 / FX85: the flag registers the app saves to foo.sav (S-CHIP and XO-CHIP only)
 for pf in (1, 2):
     # V0..V2 = 7, 8, 9; F275 (save, raises signal 2); then clear V0..V2 and F285 (load)
     core.reset(pf, bytes([0x60, 7, 0x61, 8, 0x62, 9, 0xF2, 0x75, 0x60, 0, 0x61, 0, 0x62, 0, 0xF2, 0x85, 0x12, 0x10]), 1)
@@ -82,7 +82,7 @@ for pf in (1, 2):
 core.reset(0, bytes([0x60, 7, 0xF0, 0x75, 0x12, 0x04]), 1)
 assert core.frame(0, 4) & 2 == 0 and not any(core.FLAGS), 'CHIP-8 has no FX75'
 
-# Perf counter registers (Fn mode IDLE): R[18] sums idle instructions, R[19] says the game kept time
+# Perf counter registers (IDLE): R[18] is what the last frame had left over, R[19] says the game kept time
 SPARE, PACE = 18, 19
 for pf in (0, 1, 2):
     # busy loop: never idle, unpaced (N/A IDLE)
@@ -90,6 +90,11 @@ for pf in (0, 1, 2):
     for _ in range(5):
         core.frame(0, 100)
     assert core.R[SPARE] == 0 and core.R[PACE] == 0, (pf, 'busy loop', core.R[SPARE], core.R[PACE])
+    # jump to self: the first instruction ends every frame, and only the last frame counts
+    core.reset(pf, bytes([0x12, 0x00]), 1, 0)
+    for _ in range(5):
+        core.frame(0, 100)
+    assert core.R[SPARE] == 99 and core.R[PACE] == 1, (pf, 'jump to self', core.R[SPARE], core.R[PACE])
     # DT := 30 then poll it until it runs out: idle, paced
     core.reset(pf, bytes([0x60, 30, 0xF0, 0x15, 0xF1, 0x07, 0x31, 0x00, 0x12, 0x04, 0x12, 0x00]), 1, 0)
     for _ in range(5):

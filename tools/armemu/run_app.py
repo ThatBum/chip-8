@@ -26,8 +26,9 @@ os.chdir(home)
 sys.path.insert(0, '')
 try:
     import c8test as c8app          # under that name importing doesn't start main()
+    g = c8app.__dict__              # sim.py's name for the app's globals
     if script_path.endswith('.py'):
-        exec(open(script_path).read(), c8app.__dict__)
+        exec(open(script_path).read(), g)
     else:
         c8app.main()
 except SystemExit:

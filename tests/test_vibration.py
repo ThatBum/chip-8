@@ -1,12 +1,14 @@
 # Vibration checks ("vibration": true in a config). Runs inside the simulator, which has loaded c8app:
 #   python3 tests/run_sim.py <engine repo> <install dir> tests/test_vibration.py <outdir> [micropython]
 # The motor runs only while the bars show bordersound: a tap (_TAP frames) for each sound of up to _SHORT
-# ticks, a tap every _BEAT frames for longer ones. B in Fn mode turns it on or off, and it is always off after a game.
+# ticks, a tap every _BEAT frames for longer ones. The menu's Vibration row turns it on or off, and it
+# is always off after a game.
 import sys
 
 motor = sys.modules['engine_io'].calls      # (us, intensity) of every rumble() call
 FRAME = 16667
 sound = Sound()
+_UP, _DOWN, _LEFT, _RIGHT, _A, _B, _MENU = 1, 2, 4, 8, 16, 32, 256      # c8app's own are compiled away
 
 
 def run(code, cfg):
@@ -69,7 +71,7 @@ assert lengths(beeps((100, 22), (10, 20))) == [2] * 7
 assert lengths(beeps((10, 5), (16, 60))) == [2] * 5
 # a sound cut off by the game (sound timer set to 0) stops the motor
 assert lengths(beeps((100, 22), (0, 20))) == [2] * 6
-# the colour of the bars doesn't matter, nor does an inaudible difference between the two
+# the color of the bars doesn't matter, nor does an inaudible difference between the two
 same = dict(ON, colors={'borderquiet': '#000000', 'bordersound': '#000000'})
 assert [n for _, n in run(beeps((31, 60)), same)] == [2] * 8
 # the motor is only told about changes, not every frame: on and off for each tap, and off at the end
@@ -80,8 +82,8 @@ got = run(beeps((100, 5)), ON)
 assert [t - got[0][0] for t, _ in got] == [0, 4], got          # the game ends one frame into the second tap
 assert len(run(beeps((5, 1)), ON)) == 1
 
-# Fn mode: B turns vibration on or off for this run of the game, whatever the config says. Outside Fn mode B
-# is the game's button. buttons: (from ms, to ms, mask) counted from the start of the game
+# The menu turns vibration on or off for this run of the game, whatever the config says.
+# buttons: (from ms, to ms, mask) counted from the start of the game
 buttons = []
 
 
@@ -94,37 +96,37 @@ def pad():
     return m
 
 
-def press(cfg, *when):
+def keys(at, *masks):
+    """Presses one button after another, 200 ms apart."""
+    return [(at + 200 * i, at + 200 * i + 100, m) for i, m in enumerate(masks)]
+
+
+def press(cfg, when):
     global began
     buttons[:] = when
     began = ticks_ms()
-    # four sounds, starting at about 0, 1, 2 and 3 seconds
-    return [t // 60 for t, _ in run(beeps((10, 60), (10, 60), (10, 60), (10, 60)), cfg)]
+    # four sounds, about a second apart
+    return len(run(beeps((10, 60), (10, 60), (10, 60), (10, 60)), cfg))
 
 
-FN1, FN2 = (300, 400, 256), (1300, 1400, 256)
-assert press({}, FN1, (600, 700, 32)) == [1, 2, 3], 'B turns it on'
-assert press(ON, FN1, (600, 700, 32)) == [0], 'B turns it off'
-assert press(ON, FN1, (600, 700, 32), (1600, 1700, 32)) == [0, 2, 3], 'off and on again'
-assert press(ON, (600, 700, 32)) == [0, 1, 2, 3], 'not in Fn mode: nothing happens'
-assert press(ON, FN1, FN2, (1600, 1700, 32)) == [0, 1, 2, 3], 'Fn mode left again: nothing happens'
-assert press(ON) == [0, 1, 2, 3], 'not remembered from the last game'
-# turned off in the middle of a sound, the motor stops at once
-buttons[:] = [(100, 200, 256), (300, 400, 32)]
+TOGGLE = (_MENU, _DOWN, _DOWN, _DOWN, _RIGHT, _MENU)
+assert press({}, []) == 0 and press(ON, []) == 4
+assert press({}, keys(300, *TOGGLE)) == 3, 'turned on after the first sound'
+assert press(ON, keys(300, *TOGGLE)) == 1, 'turned off after the first sound'
+assert press(ON, keys(300, *TOGGLE[:4] + (_LEFT, _RIGHT, _MENU))) == 4, 'off and on again'
+assert press(ON, []) == 4, 'not remembered from the last game'
+
+# opening the menu in the middle of a sound stops the motor until the game goes on
+buttons[:] = keys(500, _MENU) + keys(5000, _MENU)
 began = ticks_ms()
-got = run(beeps((200, 220)), ON)
-assert 4 <= len(got) <= 6 and got[-1][0] <= 21, got
-
-# holding MENU to quit in the middle of a sound stops it too
-began = ticks_ms()
-
-
-def pad():
-    return 256 if ticks_diff(ticks_ms(), began) > 500 else 0
-
-
 got = run(beeps((255, 250)), ON)
-assert got and motor[-1][1] == 0 and got[-1][0] < 100, got
+t0 = [round((t - motor[0][0]) / 1000) for t, _ in motor]
+assert max(b - a for a, b in zip(t0, t0[1:])) > 4000 and len(got) > 50, t0
+# and so does quitting from it
+buttons[:] = keys(500, _MENU, _UP, _A)
+began = ticks_ms()
+got = run(beeps((255, 250)), ON)
+assert got and motor[-1][1] == 0 and len(got) < 15, got
 
 # an error in the middle of a sound stops it on the way out of the program
 real_frame = core.frame

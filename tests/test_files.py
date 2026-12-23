@@ -69,6 +69,7 @@ roms = SRC + '/roms'
 for f in sorted(os.listdir(roms)):
     if f.endswith('.json'):
         continue
+    f = f[:f.rfind('.')]
     path = roms + '/' + f + '.json'
     if not os.path.exists(path):
         bad.append(f + ': no config')
@@ -95,7 +96,7 @@ for f in sorted(os.listdir(roms)):
         if k not in QUIRKS or not isinstance(v, bool):
             bad.append('%s.json: quirk "%s": %r' % (f, k, v))
     for k, v in cfg.get('keys', {}).items():
-        if k not in BUTTONS or not (isinstance(v, int) and 0 <= v < 16 or isinstance(v, str) and re.fullmatch('[0-9a-fA-F]', v)):
+        if k not in BUTTONS or not (v in range(16) if isinstance(v, int) else re.fullmatch('[0-9a-fA-F]', str(v))):
             bad.append('%s.json: key "%s": %r' % (f, k, v))
     for k, v in cfg.get('colors', {}).items():
         if k not in COLORS or not re.fullmatch('#[0-9a-fA-F]{6}', str(v)):

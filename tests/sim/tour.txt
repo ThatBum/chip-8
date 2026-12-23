@@ -14,7 +14,11 @@
 7090 hold
 8000 shot 05_3dvipermaze_map
 8100 hold menu
-9200 hold
+8190 hold
+8400 hold up
+8490 hold
+8700 hold a
+8790 hold
 9610 hold down
 9700 hold
 9810 hold a
@@ -30,7 +34,11 @@
 17610 hold
 17710 shot 09_blinky_moved
 17810 hold menu
-18910 hold
+17900 hold
+18110 hold up
+18200 hold
+18410 hold a
+18500 hold
 19220 shot 10_back_in_picker
 19320 hold down
 19410 hold
@@ -45,7 +53,11 @@
 23120 hold
 23220 shot 12_breakout
 23320 hold menu
-24420 hold
+23410 hold
+23620 hold up
+23710 hold
+23920 hold a
+24010 hold
 24730 hold down
 24820 hold
 24930 hold a
@@ -63,7 +75,11 @@
 32630 hold
 32730 shot 16_glitchghost_moved
 32830 hold menu
-33930 hold
+32920 hold
+33130 hold up
+33220 hold
+33430 hold a
+33520 hold
 34240 hold down
 34330 hold
 34440 hold a
@@ -80,7 +96,11 @@
 39230 hold
 41240 shot 19_octopeg_ball
 41340 hold menu
-42440 hold
+41430 hold
+41640 hold up
+41730 hold
+41940 hold a
+42030 hold
 42750 shot 20_picker_end
 42850 hold menu
 42940 hold

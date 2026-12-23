@@ -4,8 +4,7 @@ rom = bytes([0x12, 0x00])                      # one jump instruction: platform 
 CC, CM, SC, SM, XO = range(5)
 assert PLATFORMS == ('CHIP-8 Classic', 'CHIP-8 Modern', 'S-CHIP Classic', 'S-CHIP Modern', 'XO-CHIP')
 for text, want in (('CHIP-8 Classic', CC), ('chip-8 modern', CM), ('CHIP8MODERN', CM), ('S-CHIP Classic', SC),
-                   ('s-chip_modern', SM), ('schip classic', SC), ('xo-chip', XO), ('XOCHIP', XO),
-                   ):
+                   ('s-chip_modern', SM), ('schip classic', SC), ('xo-chip', XO), ('XOCHIP', XO)):
     assert platform_of({'platform': text}, rom) == (want, False), text
 for alias in ('CHIP-8', 'S-CHIP', 'chip8', 'schip'):
     assert platform_of({'platform': alias}, rom) == (CC, True), 'no plain-name aliases: ' + alias
@@ -70,9 +69,10 @@ assert tickrate_of({'tickrate': 10 ** 9}, XO) == 100000
 for bad in (0, -5, 'fast', None, [3]):
     assert tickrate_of({'tickrate': bad}, SC) == 30, bad
 
-# palette: a preset by name (any case, spaces optional); "colors" override it one by one, and the
-# mix gets its own first slot in the Fn list, before the six presets (left unchanged)
-assert [palette_of({'palette': t}) for t in ('octoclassic', 'lcd', 'hotdog', 'gray', 'cga0', 'cga1')] == [0, 1, 2, 3, 4, 5]
+# palette: a preset by name (case, spaces, hyphens and underscores don't matter); "colors" override it one by
+# one, and the mix gets its own first slot in the menu's list, before the six presets (left unchanged)
+for i, name in enumerate(('octoclassic', 'lcd', 'hotdog', 'gray', 'cga0', 'cga1')):
+    assert palette_of({'palette': name}) == i, name
 assert palette_of({'palette': 'Hot Dog'}) == 2 and palette_of({'palette': 'CGA1'}) == 5
 for bad in ('nonsense', 'cga', '', 3, None, True, ['lcd']):
     assert palette_of({'palette': bad}) == -1, bad
@@ -98,7 +98,7 @@ for pf in (0, 1, 2):
     pals, i = start_palette({'palette': 'cga1', 'colors': {'bordersound': '#000000'}}, pf)
     assert i == 0 and list(pals[0][1]) == list(PALETTES[5][1][:5]) + [0]
     assert list(core.PAL) == [rgb(v) for v in PALETTES[5][1][:5]] + [0]
-    # colours that do not apply on this platform leave the preset as it is
+    # colors that do not apply on this platform leave the preset as it is
     pals, i = start_palette({'palette': 'lcd', 'colors': {'foreground2': '#00FF00'}}, pf)
     if pf == 2:
         assert len(pals) == 7 and core.PAL[2] == rgb(0x00FF00) and core.PAL[1] == rgb(PALETTES[1][1][1])
@@ -106,7 +106,8 @@ for pf in (0, 1, 2):
         assert pals is PALETTES and i == 1 and list(core.PAL) == [rgb(v) for v in PALETTES[1][1]]
     pals, i = start_palette(dict(own, palette='bogus'), pf)
     assert len(pals) == 7 and i == 0 and core.PAL[0] == rgb(0x112233)
-# Fn mode tickrate steps: along the ladder, from any value, and never past either end
+
+# Menu tickrate steps: along the ladder, from any value, and never past either end
 assert tick_step(15, True) == 20 and tick_step(15, False) == 10
 assert tick_step(25, True) == 30 and tick_step(25, False) == 20, 'a config value between steps goes to the next step'
 assert tick_step(1, False) == 1 and tick_step(100000, True) == 100000
@@ -131,4 +132,22 @@ assert got == bytes(core.FLAGS) and open(path, 'rb').read() == got
 os.remove(path)
 assert save_flags('./no-such-dir/x.sav', bytes(16)) == bytes(16), 'a failed write returns the old copy'
 core.FLAGS[:] = bytes(16)
+
+# a ROM's config and save have its name with their own extension: "a.b.ch8" goes with a.b.json and a.b.sav
+ROMS = './conftest'
+os.mkdir(ROMS)
+for name, title in (('a.b.json', 'right'), ('a.b.ch8.json', 'old name'), ('a.json', 'other game')):
+    with open(ROMS + '/' + name, 'w') as f:
+        f.write('{"title": "%s"}' % title)
+for name in ('a.b.ch8', 'a.b.CH8', 'a.b.xo8'):
+    assert config(name) == {'title': 'right'}, name
+assert config('b.ch8') == {}
+code = bytes([0x60, 0x2A, 0xF0, 0x75, 0x00, 0xFD])      # saves 42 in the first flag register, then exits
+core.MEM[0x200:0x200 + len(code)] = code
+play('a.b.ch8', (len(code), SM, {}), Sound())
+assert open(ROMS + '/a.b.sav', 'rb').read()[0] == 42
+assert sorted(os.listdir(ROMS)) == ['a.b.ch8.json', 'a.b.json', 'a.b.sav', 'a.json']
+for f in os.listdir(ROMS):
+    os.remove(ROMS + '/' + f)
+os.rmdir(ROMS)
 print('config checks passed')

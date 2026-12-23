@@ -24,7 +24,7 @@ MPY_CROSS_FLAGS += -march=armv7emsp
 MK
 # heap size from the board file
 sed -i 's/^#define HEAP_SIZE (100 \* 1024)$/#ifndef HEAP_SIZE\n#define HEAP_SIZE (100 * 1024)\n#endif/' "$P/main.c"
-# switch the FPU on before anything uses it
+# switch the FPU on before anything uses it (the comment it looks for is MicroPython's: keep the spelling)
 grep -q CPACR "$P/mcu/arm/startup.c" || sed -i 's|^    // jump to board initialisation$|    #if defined(__ARM_FP)\n    *(volatile uint32_t *)0xE000ED88 \|= 0xF << 20; // CPACR: full access to CP10/CP11\n    __asm volatile ("dsb\\n isb");\n    #endif\n    // jump to board initialisation|' "$P/mcu/arm/startup.c"
 # Python file objects need io.IOBase to act as streams (importing .mpy from the RAM filesystem)
 sed -i 's/^#define MICROPY_PY_IO_IOBASE        (0)$/#define MICROPY_PY_IO_IOBASE        (1)/' "$P/mpconfigport.h"
