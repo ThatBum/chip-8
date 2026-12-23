@@ -99,8 +99,8 @@ python3 tools/build.py      # dist/CHIP-8/, dist/CHIP-8.zip, dist/chip8-thumby-s
 
 - Explain each GitHub step plainly (where to click, what a merge does).
 - The owner writes `readme.txt`, `settings.txt`, `arcade_description.txt` and the config files by hand. Proofread them and
-  point out issues; don't rewrite their voice. `readme.txt` sections are numbered ("------6. PERF COUNTER------") and listed under
-  "0. CONTENTS"; cross-references use the number ("See 5. PLATFORMS"), so check both when a section is added or renamed.
+  point out issues; don't rewrite their voice. `readme.txt` sections are numbered ("------06. PERF COUNTER------") and listed under
+  "00. CONTENTS"; cross-references use the number ("See 05. PLATFORMS"), so check both when a section is added or renamed.
 - The owner batches changes and says when to build. Don't rebuild or release unprompted.
 - Keep the owner's real name and email out of everything public: no "Requested by" line or name in any PR body, license and
   Arcade author are "ThatBum", commits go out under the agent's noreply identity.
