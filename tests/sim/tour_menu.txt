@@ -17,7 +17,7 @@
 2600 hold right
 2690 hold
 2900 shot 03_tickrate
-# DOWN, RIGHT: next palette (the config's colours come first, then Octo Classic), in the small bar
+# DOWN, RIGHT: next palette (the config's colors come first, then Octo Classic), in the small bar
 3000 hold down
 3090 hold
 3200 shot 04_palette_row

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Fail if any viper/native function assembles to 4 KB or more of ARM code
-(see the note above alu() in c8core.py). Needs: pip install mpy-cross"""
+(see the note above alu() in c8core.py). Needs: pip install mpy-cross
+usage: vipercheck.py [file.py ...]   (none: the app and the core in src/)"""
 import ast
 import os
 import subprocess
@@ -8,6 +9,7 @@ import sys
 import tempfile
 
 LIMIT = 4096
+SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'src')
 
 
 def sizes(path):
@@ -36,7 +38,7 @@ def sizes(path):
 
 if __name__ == '__main__':
     bad = False
-    for path in sys.argv[1:]:
+    for path in sys.argv[1:] or [os.path.join(SRC, 'c8app.py'), os.path.join(SRC, 'c8core.py')]:
         for name, size in sizes(path):
             print('%-10s %-8s %5d bytes%s' % (os.path.basename(path), name, size, '  TOO BIG' if size >= LIMIT else ''))
             bad = bad or size >= LIMIT

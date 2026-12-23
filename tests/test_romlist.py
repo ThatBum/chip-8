@@ -2,7 +2,7 @@
 # Regression test for "Could not read ROM." on the details screen: scanning lots of config files
 # used to fragment the heap until the 64 KB read buffer could not be allocated.
 # Needs an install dir holding the whole CHIP-8 Archive (104 .ch8 files, each with a .json), and a small heap:
-#   C8_HEAP=480k python3 tests/run_sim.py <engine repo> <install dir> tests/test_romlist.py <outdir> [micropython]
+#   C8_HEAP=450k python3 tests/run_sim.py <engine repo> <install dir> tests/test_romlist.py <outdir> [micropython]
 import binascii
 
 games = scan()

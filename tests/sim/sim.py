@@ -2,6 +2,7 @@
 # MicroPython with a virtual clock, scripted buttons and screen captures.
 # usage: micropython sim.py <install dir> <script file> <output dir> <font.bin>
 # A script ending in .py is a test: it runs with c8app's globals instead of main().
+import gc
 import os
 import sys
 from array import array
@@ -54,7 +55,7 @@ indicator = [0, 0]      # game frames seen with the sound timer off / on
 
 def game_sleep(us):
     # only the game loop sleeps in microseconds: the screen must always show the
-    # letterbox colour that matches the sound timer
+    # letterbox color that matches the sound timer
     core = sys.modules['c8core']
     on = core.buzzing()         # what the bars should show
     c = core.PAL[5] if on else core.PAL[4]
@@ -187,14 +188,18 @@ sys.modules['rp2'] = r
 
 src = open(home + '/c8app.py').read()
 assert 'ptr32(0xD0000000)' in src
-src = src.replace('ptr32(0xD0000000)', 'ptr32(SIO)')
+# Compiled ahead, so that neither the source text nor the parser's leftovers sit in the heap of a test on a
+# small one (C8_HEAP): the device loads a compiled .mpy
+code = compile(src.replace('ptr32(0xD0000000)', 'ptr32(SIO)'), 'c8app.py', 'exec')
+del src
+gc.collect()
 # The launcher runs the game with its folder as the working directory and '' on
 # sys.path, so c8app sees a bare __file__ and finds c8core and roms/ by relative path.
 os.chdir(home)
 sys.path.insert(0, '')
 g = {'SIO': SIO, '__file__': 'c8app.py', '__name__': 'c8test'}     # c8test: importing doesn't start main()
 try:
-    exec(src, g)
+    exec(code, g)
     if script_path.endswith('.py'):
         exec(open(script_path).read(), g)
     else:

@@ -9,7 +9,7 @@ out = sys.argv[1]
 os.makedirs(out, exist_ok=True)
 for i in range(5):                          # picker order: 3D Viper Maze, Blinky, Breakout, Glitch Ghost, Octopeg
     press, t = [], 30
-    for k in range(i):
+    for _ in range(i):
         press.append([t, t + 3, 8])         # DOWN
         t += 10
     press.append([t, t + 3, 1])             # A: details

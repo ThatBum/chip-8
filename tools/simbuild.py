@@ -59,8 +59,8 @@ def strip_viper(text):
 
 CORE_BLIT = '''def blit(dst):
     """Paint the whole 128x128 RGB565 buffer: FB on rows 32..95, and the letterbox
-    bars above and below in the quiet colour (PAL[4]) or, while a sound is playing,
-    the buzz colour (PAL[5]). Plain Python version of the device's viper blit."""
+    bars above and below in the quiet color (PAL[4]) or, while a sound is playing,
+    the buzz color (PAL[5]). Plain Python version of the device's viper blit."""
     c = PAL[4]
     if R[_ST] > 1 and R[_LOUD]:
         c = PAL[5]

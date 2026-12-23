@@ -4,14 +4,14 @@ from array import array
 import micropython
 from micropython import const
 
-# The instruction set a program may use. Behaviour that differs between interpreters is not tied to
+# The instruction set a program may use. Behavior that differs between interpreters is not tied to
 # this: it is the seven quirk flags below, which each platform presets and a config can override.
 CHIP8 = const(0)
 SCHIP = const(1)
 XOCHIP = const(2)
 
 # Quirk flags, in the bits of R[_Q]. The names and meanings are Octo's (and the CHIP-8 Archive's).
-# A flag that is clear is Octo's default behaviour.
+# A flag that is clear is Octo's default behavior.
 Q_SHIFT = const(1)      # 8XY6/8XYE shift VX in place and ignore VY (clear: VY is shifted into VX)
 Q_LOADSTORE = const(2)  # FX55/FX65 leave I alone (clear: I advances past the registers)
 Q_CLIP = const(4)       # sprites are cut off at the screen edge (clear: they wrap around)
@@ -43,10 +43,10 @@ _DIRTY = const(14)  # screen changed
 _MSK = const(15)    # address mask
 _Q = const(16)      # quirk flags
 _LOUD = const(17)   # the last Fx18 was longer than _BLIP ticks: only those sounds light the bars
-# For the app's performance overlay, which reads and zeroes them (see run()):
-#   _SPARE  instructions of the tickrate budget the game spent idle, summed by run()
+# For the app's performance counter (see run()):
+#   _SPARE  instructions of its tickrate the last frame had left over
 #   _PACE   set when the game kept time: it set or waited on the delay timer, or a frame ended early
-#           (display wait, key wait, jump to self, exit)
+#           (display wait, key wait, jump to self, exit). The app clears it.
 _SPARE = const(18)
 _PACE = const(19)
 _BLIP = const(2)    # sounds of up to this many ticks are heard but never light the bars
@@ -56,7 +56,7 @@ V = bytearray(16)
 STK = array('H', [0] * 64)
 FLAGS = bytearray(16)
 PAT = bytearray(16)             # XO-CHIP audio pattern
-PAL = array('H', [0] * 6)       # RGB565: 4 plane colours, quiet bars, buzz bars
+PAL = array('H', [0] * 6)       # RGB565: 4 plane colors, quiet bars, buzz bars
 FB = bytearray(128 * 64)        # one byte per pixel, bit n = plane n
 MEM = bytearray(65536)
 
@@ -65,7 +65,7 @@ MEM = bytearray(65536)
 FONT_OCTO = const(0)
 FONT_VIP = const(1)
 FONT_HP48 = const(2)        # the small glyphs are Octo's
-FONT_FISH = const(3)        # from Fish 'N' Chips, a DOS interpreter
+FONT_FISH = const(3)        # from the interpreter Fish 'N' Chips
 _SMALL_OCTO = (b'\xf0\x90\x90\x90\xf0\x20\x60\x20\x20\x70\xf0\x10\xf0\x80\xf0\xf0\x10\xf0\x10\xf0'
                b'\x90\x90\xf0\x10\x10\xf0\x80\xf0\x10\xf0\xf0\x80\xf0\x90\xf0\xf0\x10\x20\x40\x40'
                b'\xf0\x90\xf0\x90\xf0\xf0\x90\xf0\x10\xf0\xf0\x90\xf0\x90\x90\xe0\x90\xe0\x90\xe0'
@@ -630,13 +630,13 @@ def run(n: int):
     if p > 1:
         e = w
         pace = 1
-    r[_SPARE] = r[_SPARE] + e
+    r[_SPARE] = e
     if pace:
         r[_PACE] = 1
 
 
 def buzzing():
-    """Should the bars show the buzz colour? Octo lights them while ST > 0 after its
+    """Should the bars show the buzz color? Octo lights them while ST > 0 after its
     end-of-frame tick, which is ST > 1 here: this core ticks at the start of the next
     frame, and a one-tick sound is never lit. Short sounds (Fx18 with _BLIP or less,
     such as a jump) are heard but do not light the bars either: in Octo they are a
@@ -647,8 +647,8 @@ def buzzing():
 @micropython.viper
 def blit(dst):
     """Paint the whole 128x128 RGB565 buffer: FB on rows 32..95, and the letterbox
-    bars above and below in the quiet colour (PAL[4]) or, while a sound is playing,
-    the buzz colour (PAL[5]). See buzzing() for what counts as playing.
+    bars above and below in the quiet color (PAL[4]) or, while a sound is playing,
+    the buzz color (PAL[5]). See buzzing() for what counts as playing.
     Writes two pixels at a time (the left one in the low half of the word)."""
     s = ptr32(dst)
     fb = ptr8(FB)

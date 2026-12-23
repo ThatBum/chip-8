@@ -12,10 +12,10 @@ def shot(name):
     return [d[i] | d[i + 1] << 8 for i in range(0, len(d), 2)]
 
 
-def row(px, i, colour):
-    """Pixels of the given colour in picker row i (rows are 10 px tall from y=14)."""
+def row(px, i, color):
+    """Pixels of the given color in picker row i (rows are 10 px tall from y=14)."""
     y = 14 + 10 * i
-    return sum(px[(y + dy) * 128 + x] == colour for dy in range(10) for x in range(128))
+    return sum(px[(y + dy) * 128 + x] == color for dy in range(10) for x in range(128))
 
 
 def legend_mid(px):

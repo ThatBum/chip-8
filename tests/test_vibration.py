@@ -71,7 +71,7 @@ assert lengths(beeps((100, 22), (10, 20))) == [2] * 7
 assert lengths(beeps((10, 5), (16, 60))) == [2] * 5
 # a sound cut off by the game (sound timer set to 0) stops the motor
 assert lengths(beeps((100, 22), (0, 20))) == [2] * 6
-# the colour of the bars doesn't matter, nor does an inaudible difference between the two
+# the color of the bars doesn't matter, nor does an inaudible difference between the two
 same = dict(ON, colors={'borderquiet': '#000000', 'bordersound': '#000000'})
 assert [n for _, n in run(beeps((31, 60)), same)] == [2] * 8
 # the motor is only told about changes, not every frame: on and off for each tap, and off at the end

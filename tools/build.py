@@ -45,7 +45,7 @@ def main():
         if name[:-3] not in MODULES and name not in ARCADE_ONLY and os.path.isfile(os.path.join(SRC, name)):
             shutil.copy(os.path.join(SRC, name), APP)
     shutil.copytree(os.path.join(SRC, 'roms'), os.path.join(APP, 'roms'))   # the sample games
-    shutil.copy(os.path.join(ROOT, 'license.txt'), APP)      # the licence travels with every copy
+    shutil.copy(os.path.join(ROOT, 'license.txt'), APP)      # the license travels with every copy
     for name in sorted(os.listdir(APP)):
         if name != 'roms':
             print('%-24s %6d bytes' % (name, os.path.getsize(os.path.join(APP, name))))

@@ -126,7 +126,8 @@ dialing in a tickrate for a given game.
 
 FPS   Frames per second. Below 60, the RP2350 is maxed out.
       Lower tickrate.
-CPU   CPU usage: how much headroom is left for more tickrate.
+CPU   CPU usage: the lower this is, the more headroom you have to
+      increase tickrate.
 IDLE  How long the game waits on the delay timer or a key, in
       the busiest frame of each second.
         0%       The game wants more speed. Raise tickrate.

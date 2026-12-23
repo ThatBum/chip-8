@@ -114,7 +114,7 @@ assert rate() == 15, 'not remembered'
 # ---- palette
 CUSTOM = {'colors': {'background': '#123456'}}
 run(LOOP, CUSTOM, keys(1000, _MENU, _MENU))
-assert core.PAL[0] == rgb565(0x123456), 'dimming the picture leaves the colours alone'
+assert core.PAL[0] == rgb565(0x123456), 'dimming the picture leaves the colors alone'
 run(LOOP, CUSTOM, keys(1000, _MENU, _DOWN, _RIGHT, _RIGHT, _MENU, _MENU))
 assert list(core.PAL) == [rgb565(c) for c in PALETTES[1][1]] and gap() < 1100
 run(LOOP, {}, keys(1000, _MENU, _DOWN, _LEFT, _MENU, _MENU))
@@ -130,7 +130,7 @@ run(LOOP, {}, keys(1000, *PERF))
 assert _perf == 1 and not any(RING), 'text only: no graph'
 run(POLL, {}, keys(1000, *PERF))
 assert _perf == 2, 'stays as set from the last game'
-fps, cpu, idle = [[v for v in RING[i:i + 64]] for i in (0, 64, 128)]
+fps, cpu, idle = [list(RING[i:i + 64]) for i in (0, 64, 128)]
 assert set(fps) == {97} and all(97 <= v <= 126 for v in cpu + idle), (fps, cpu, idle)
 run(FREE, {})
 assert set(RING[:64]) == {97} and not RING[128 + 63], 'no IDLE line for a game that never waits'

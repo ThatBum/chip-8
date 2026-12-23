@@ -24,6 +24,14 @@ ROMS = HOME + '/roms'
 gc.collect()
 import c8core as core
 
+# The slots of core.R used here (see c8core.py)
+_ST = const(4)                  # sound timer
+_PITCH = const(12)              # XO-CHIP pitch
+_DIRTY = const(14)              # the picture changed
+_Q = const(16)                  # quirk flags
+_SPARE = const(18)              # instructions the last frame had left over
+_PACE = const(19)               # set when the game kept time
+
 # ---------------------------------------------------------------- buttons
 _UP = const(1)
 _DOWN = const(2)
@@ -184,7 +192,7 @@ def legend(left, right, mid=''):
     fill(0, 117, 128, 11, _GREY)
     text(left, 3, 119, _WHITE)
     x = 125 - width(right)
-    if mid:                     # centred in the space between the other two
+    if mid:                     # centered in the space between the other two
         text(mid, (3 + width(left) + x - width(mid)) // 2, 119, _WHITE)
     text(right, x, 119, _WHITE)
     engine.tick()
@@ -224,11 +232,16 @@ _FONTS = ('octo', 'vip', 'hp48', 'fish')
 _FONT_DEFAULT = (core.FONT_VIP, core.FONT_OCTO, core.FONT_HP48, core.FONT_OCTO, core.FONT_OCTO)
 
 
+def plain(s):
+    """A name without case, spaces, hyphens and underscores, to compare the names in a config with."""
+    return str(s).lower().replace(' ', '').replace('-', '').replace('_', '')
+
+
 def platform_of(cfg, rom):
     """Returns (index into PLATFORMS, True if it was detected rather than named)."""
-    t = str(cfg.get('platform')).upper().replace('-', '').replace(' ', '').replace('_', '')
+    t = plain(cfg.get('platform'))
     for i, name in enumerate(PLATFORMS):
-        if t == name.upper().replace('-', '').replace(' ', ''):
+        if plain(name) == t:
             return i, False
     return (0, 3, 4)[core.detect(rom)], True
 
@@ -271,7 +284,7 @@ def key_table(cfg):
 
 
 # Octo's six palette presets, in PAL order: background, foreground, foreground2, foreground3,
-# borderquiet, bordersound. The first is also the default for colours a config does not give.
+# borderquiet, bordersound. The first is also the default for colors a config does not give.
 PALETTES = (('Octo Classic', (0x996600, 0xFFCC00, 0xFF6600, 0x662200, 0x000000, 0xFFAA00)),
             ('LCD', (0xF9FFB3, 0x3D8026, 0xABCC47, 0x00131A, 0x000000, 0xF9FFB3)),
             ('Hot Dog', (0x000000, 0xFF0000, 0xFFFF00, 0xFFFFFF, 0x330000, 0x990000)),
@@ -291,8 +304,8 @@ def use_palette(colors):
 
 
 def set_palette(cfg, pf, base=PALETTES[0][1]):
-    """Load the config's colours over base (Octo Classic, or the config's "palette" preset).
-    Returns the result if the config gave any colour (for the menu's palette list), else None."""
+    """Load the config's colors over base (Octo Classic, or the config's "palette" preset).
+    Returns the result if the config gave any color (for the menu's palette list), else None."""
     colors = cfg.get('colors')
     if not isinstance(colors, dict):
         colors = {}
@@ -313,24 +326,23 @@ def set_palette(cfg, pf, base=PALETTES[0][1]):
 
 
 def palette_of(cfg):
-    """The preset the config's "palette" names (its name, any case, spaces optional), as an index
-    into PALETTES, else -1."""
-    t = str(cfg.get('palette')).lower().replace(' ', '')
-    for i in range(len(PALETTES)):
-        if PALETTES[i][0].lower().replace(' ', '') == t:
+    """The preset the config's "palette" names, as an index into PALETTES, else -1."""
+    t = plain(cfg.get('palette'))
+    for i, (name, _) in enumerate(PALETTES):
+        if plain(name) == t:
             return i
     return -1
 
 
 def start_palette(cfg, pf):
-    """Sets the colours a game starts with: the config's "palette" preset (else Octo Classic) with
-    the config's colours over it. Returns the menu's palette list (that mix first, if the config
-    gives any colour, then the six presets, unchanged) and the index of the one in use."""
-    i = palette_of(cfg)
-    own = set_palette(cfg, pf, PALETTES[i if i >= 0 else 0][1])
-    if own is not None:
-        return (('Config', own),) + PALETTES, 0
-    return PALETTES, i if i >= 0 else 0
+    """Sets the colors a game starts with: the config's "palette" preset (else Octo Classic) with
+    the config's colors over it. Returns the menu's palette list (that mix first, if the config
+    gives any color, then the six presets, unchanged) and the index of the one in use."""
+    i = max(palette_of(cfg), 0)
+    own = set_palette(cfg, pf, PALETTES[i][1])
+    if own is None:
+        return PALETTES, i
+    return (('Config', own),) + PALETTES, 0
 
 
 # default instructions per frame, per platform (same order as PLATFORMS)
@@ -546,7 +558,7 @@ def details(title, name):
     n, error = read_rom(name)
     plat, auto = platform_of(cfg, memoryview(core.MEM)[0x200:0x200 + n])
     lines = wrap('Platform: ' + PLATFORMS[plat] + (' (auto)' if auto else ''), 120)   # wraps if too wide
-    head = len(lines)                    # these lines are drawn in the accent colour
+    head = len(lines)                    # these lines are drawn in the accent color
     lines += [''] + wrap(error or clean(cfg.get('desc') or 'No information available.'), 120)
     last = max(0, len(lines) - 11)
     top = 0
@@ -580,33 +592,31 @@ def details(title, name):
 
 # ---------------------------------------------------------------- in-game menu and performance counter
 # In a game, MENU never reaches the program: it pauses the game and opens the menu (menu() below).
-# Everything set there lasts for the session only and is never saved. Tickrate, palette and vibration
-# start from the config each time a game starts; the performance counter stays as set until the
-# program is restarted. It is off, text (top right of the top border), or full: the text and a graph of the
-# last 64 samples, one every 5 frames (about 5 seconds), in the bottom border. The text is updated once a second:
+# Nothing set there is ever saved. Tickrate, palette and vibration start from the config each time a game
+# starts; the performance counter stays as set until the program is restarted. It is off, text (top right
+# of the top border), or full: the text and a graph of the last 64 samples, one every _EACH frames (about
+# 5 seconds), in the bottom border. While it is off, nothing is measured. The text is updated once a second:
 #   FPS   frames run per second (60 is full speed)
 #   CPU   time spent on each frame (interpreter, drawing, saving) against the 16.7 ms a frame has. Drawing the
 #         counter itself is left out, so turning it on does not change the figure.
-#   IDLE  headroom: the share of the tickrate budget left over in the busiest frame of the second
-#         (left over = the rest of a frame after it ended early on a display wait, jump to self or
-#         key wait, or after the game started polling a running delay timer). 0% means at least one
-#         frame used every instruction, so the game stalled there and a higher tickrate would help.
-#         Not the average: a game that steps every few frames idles through most of them even
-#         when its step frames are starved. The label says how the game keeps time:
-#           IDLE      the delay timer (or it waits for a key): more tickrate past the point where
-#                     it idles does not speed it up
-#           SYNC      the vblank quirk is on, so it draws at most once a frame: locked to 60 Hz
-#                     the same way, and slow in busy scenes whatever the tickrate
+#   IDLE  headroom: the share of the tickrate left over in the busiest frame of the second. A frame has
+#         some left over when it ends early (display wait, jump to self, key wait), or from the point where
+#         the game starts polling a running delay timer. 0% means at least one frame used every
+#         instruction, so the game stalled there and a higher tickrate would help. Not the average: a game
+#         that steps every few frames idles through most of them even when its step frames are starved.
+#         The label says how the game keeps time:
+#           IDLE      by the delay timer, or it waits for a key: a tickrate past the point where it
+#                     idles does not speed it up
+#           SYNC      by the vblank quirk: it draws at most once a frame, so it is locked to 60 Hz the
+#                     same way, and slow in busy scenes whatever the tickrate
 #           N/A IDLE  it neither waited nor set the timer in the last second: it runs as fast as
 #                     it gets instructions, so the tickrate is its speed (the graph has no IDLE line then)
-# In the graph the top is 60 FPS or 100% and the bottom 0, and the text takes the colours of the lines.
-_SPARE = const(18)              # core.R slot the core adds idle instructions to
-_PACE = const(19)               # and how the game kept time (see c8core)
+# In the graph the top is 60 FPS or 100% and the bottom 0, and the text takes the colors of the lines.
 _PERF = ('Off', 'Text', 'Full')
 _perf = 0                       # index into _PERF
 _EACH = const(5)                # frames per graph sample
 RING = bytearray(192)           # the graph: 64 screen rows each for FPS, CPU and IDLE; 0 = no value
-LINES = array('H', (0xFA49, 0x4708, 0x5D5F))    # their colours: red, green, blue
+LINES = array('H', (0xFA49, 0x4708, 0x5D5F))    # their colors: red, green, blue
 # Tickrate steps, about x1.5 each, up to the config limit
 _LADDER = (1, 2, 3, 5, 7, 10, 15, 20, 30, 50, 70, 100, 150, 200, 300, 500, 700, 1000, 1500, 2000, 3000,
            5000, 7000, 10000, 15000, 20000, 30000, 50000, 70000, 100000)
@@ -618,21 +628,16 @@ _HELP = ('Instructions per frame. Raise it if the game drags, lower it if it run
 
 
 def tick_step(t, up):
-    if up:
-        for s in _LADDER:
-            if s > t:
-                return s
-    else:
-        for s in reversed(_LADDER):
-            if s < t:
-                return s
+    """The next tickrate up or down the ladder, or t itself at either end."""
+    for s in _LADDER if up else reversed(_LADDER):
+        if s > t if up else s < t:
+            return s
     return t
 
 
 def shade(x, y, w, h):
-    # 50% black over the border, which is one colour (the same rule core.blit uses)
-    c = core.PAL[5] if core.buzzing() else core.PAL[4]
-    fill(x, y, w, h, (c >> 1) & 0x7BEF)
+    # 50% black over the border, which is one color (the same rule core.blit uses)
+    fill(x, y, w, h, core.PAL[5 if core.buzzing() else 4] >> 1 & 0x7BEF)
 
 
 def graph(dst, ring, cols, head: int):
@@ -658,9 +663,7 @@ def row_of(percent):
 
 
 def perf_draw(lines, head):
-    w = 0
-    for s in lines:
-        w = max(w, width(s))
+    w = max(map(width, lines))
     shade(124 - w, 0, w + 4, 2 + 9 * len(lines))
     for i, s in enumerate(lines):
         text(s, 126 - width(s), 2 + 9 * i, LINES[i] if _perf == 2 else _WHITE)
@@ -672,7 +675,7 @@ def perf_draw(lines, head):
 def menu(title, tickrate, pals, pal_i, vib):
     """The pause menu, over the stopped game at a quarter of its brightness. UP/DOWN pick a row, LEFT/RIGHT
     change it, A picks Quit, MENU resumes. Changing the palette shrinks the menu to a bar in the bottom
-    border, to show the colours as they are; MENU then brings it back.
+    border, to show the colors as they are; MENU then brings it back.
     Returns (True to quit the game, tickrate, palette index, vibration)."""
     global _perf
     sel = 0
@@ -708,7 +711,7 @@ def menu(title, tickrate, pals, pal_i, vib):
             elif sel == 3:
                 vib = not vib
         if not bar:
-            for i in range(6):          # the dimmed picture: the same one with darker colours
+            for i in range(6):          # the dimmed picture: the same one with darker colors
                 core.PAL[i] = core.PAL[i] >> 2 & 0x39E7
         core.blit(engine_draw.back_fb_data())
         use_palette(pals[pal_i][1])
@@ -776,16 +779,8 @@ def play(name, game, sound):
     held = pad()                # ignore the A press that started the game
     last = held
     due = ticks_us()
-    core.R[_SPARE] = 0
-    core.R[_PACE] = 0
-    p_lines = ('-- FPS', '--% CPU', '--% IDLE')
-    p_start = g_start = due     # p_: measured for the text; g_: the same for the graph's next sample
-    p_frames = g_frames = p_busy = g_busy = 0
-    p_min = g_min = 100         # least idle % of any frame
-    paced = True                # did the game keep time in the last second?
-    head = 0                    # where the next sample goes in RING
-    redraw = False
-    p_reset = True              # start measuring afresh from the end of this frame
+    redraw = False              # does the performance counter need a repaint?
+    fresh = True                # start measuring from the end of this frame
     while True:
         t0 = ticks_us()
         b = pad()
@@ -802,7 +797,7 @@ def play(name, game, sound):
             if done:
                 break
             held = last = b = pad()     # ignore what is still held until it is released
-            redraw = p_reset = True
+            redraw = fresh = True
             due = t0 = ticks_us()
         b &= ~held
         sig = core.frame(keys_for(b, table), tickrate)
@@ -810,9 +805,9 @@ def play(name, game, sound):
             break
         if sig & 4:
             sound.load()
-        sound.set(core.R[4] > 0)    # every tick of ST is audible
+        st = core.R[_ST]
+        sound.set(st > 0)           # every tick of ST is audible
         buzz = core.buzzing()       # bars: the same rule core.blit uses
-        st = core.R[4]
         if buzz and st != last_st - 1:      # not just counting down: a sound started
             tap = True
             long = st > _SHORT
@@ -827,18 +822,18 @@ def play(name, game, sound):
         if on != motor:
             motor = on
             engine_io.rumble(_POWER if on else 0)
-        # repaint when the picture changed or the letterbox bars need recolouring
-        changed = core.R[14] or buzz != shown
+        # repaint when the picture changed or the letterbox bars need recoloring
+        changed = core.R[_DIRTY] or buzz != shown
         extra = 0                   # time spent on the performance counter
         if True:                # engine.tick() clears the screen after showing it
-            core.R[14] = 0
+            core.R[_DIRTY] = 0
             shown = buzz
             redraw = False
             t1 = ticks_us()
             core.blit(engine_draw.back_fb_data())
             if changed:             # painted for the game, not just for the counter
                 t1 = ticks_us()
-            if _perf:
+            if _perf and not fresh:
                 perf_draw(p_lines, head)
                 extra = ticks_diff(ticks_us(), t1)
             engine.tick()
@@ -850,54 +845,49 @@ def play(name, game, sound):
             saved_at = ticks_ms()
             unsaved = False
         now = ticks_us()
-        busy = ticks_diff(now, t0) - extra
-        p_busy += busy
-        p_frames += 1
-        idle = core.R[_SPARE] * 100 // tickrate
-        core.R[_SPARE] = 0
-        if idle < p_min:
-            p_min = idle
-        if _perf == 2:
-            g_busy += busy
-            g_frames += 1
-            if idle < g_min:
-                g_min = idle
-            if g_frames == _EACH and not p_reset:
-                span = ticks_diff(now, g_start)
-                RING[head] = row_of(_EACH * 1666700 // span)
-                RING[head + 64] = row_of(g_busy * 100 // span)
-                RING[head + 128] = row_of(g_min) if paced or core.R[_PACE] else 0
-                head = (head + 1) & 63
-                g_start = now
-                g_frames = g_busy = 0
-                g_min = 100
-                redraw = True
-        span = ticks_diff(now, p_start)
-        if p_reset:
-            p_reset = False
-            core.R[_PACE] = 0
+        if fresh:                   # p_: measured for the text; g_: the same for the graph's next sample
+            fresh = False
             p_start = g_start = now
             p_frames = g_frames = p_busy = g_busy = 0
-            p_min = g_min = 100
+            p_min = g_min = 100     # least idle % of any frame
             p_lines = ('-- FPS', '--% CPU', '--% IDLE')
-            paced = True
-            for i in range(192):
-                RING[i] = 0
-            redraw = redraw or _perf
-        elif span >= 1000000:
-            paced = core.R[_PACE]
+            paced = True            # did the game keep time in the last second?
             core.R[_PACE] = 0
-            if not paced:
-                idle = 'N/A IDLE'
-            else:
-                idle = ('%d%% SYNC' if core.R[16] & core.Q_VBLANK else '%d%% IDLE') % p_min
-            p_lines = ('%d FPS' % ((p_frames * 1000000 + span // 2) // span),
-                       '%d%% CPU' % ((p_busy * 100 + span // 2) // span),
-                       idle)
-            p_start = now
-            p_frames = p_busy = 0
-            p_min = 100
-            redraw = redraw or _perf
+            RING[:] = bytes(192)
+            head = 0                # where the next sample goes in RING
+            redraw = _perf
+        elif _perf:
+            busy = ticks_diff(now, t0) - extra
+            idle = core.R[_SPARE] * 100 // tickrate
+            p_busy += busy
+            p_frames += 1
+            p_min = min(p_min, idle)
+            if _perf == 2:
+                g_busy += busy
+                g_frames += 1
+                g_min = min(g_min, idle)
+                if g_frames == _EACH:
+                    span = ticks_diff(now, g_start)
+                    RING[head] = row_of(_EACH * 1666700 // span)
+                    RING[head + 64] = row_of(g_busy * 100 // span)
+                    RING[head + 128] = row_of(g_min) if paced or core.R[_PACE] else 0
+                    head = (head + 1) & 63
+                    g_start = now
+                    g_frames = g_busy = 0
+                    g_min = 100
+                    redraw = True
+            span = ticks_diff(now, p_start)
+            if span >= 1000000:
+                paced = core.R[_PACE]
+                core.R[_PACE] = 0
+                label = '%d%% SYNC' if core.R[_Q] & core.Q_VBLANK else '%d%% IDLE'
+                p_lines = ('%d FPS' % ((p_frames * 1000000 + span // 2) // span),     # noqa: F841 (drawn next frame)
+                           '%d%% CPU' % ((p_busy * 100 + span // 2) // span),
+                           label % p_min if paced else 'N/A IDLE')
+                p_start = now
+                p_frames = p_busy = 0
+                p_min = 100
+                redraw = True
         due = ticks_add(due, 16667)
         wait = ticks_diff(due, ticks_us())
         if wait > 0:

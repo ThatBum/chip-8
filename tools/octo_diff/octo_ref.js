@@ -21,7 +21,7 @@ for (const [name, p] of Object.entries(programs).filter(([n]) => !process.env.ON
   scripts.forEach(script => {
     const e = new ctx.Emulator()
     // enableXO is skipped on purpose: the Octo page ignores enableXO:false (shared.js unpackOptions),
-    // so honouring it gave 4 KB of memory and bogus references for skyward and civiliz8n
+    // so honoring it gave 4 KB of memory and bogus references for skyward and civiliz8n
     for (const k of Object.keys(o)) if (k in e && k != "enableXO") e[k] = /Quirks/.test(k) ? !!+o[k] : o[k]
     const rate = e.tickrate = +(o.tickrate || 20)
     // same generator as c8core's Cxnn

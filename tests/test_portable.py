@@ -54,7 +54,7 @@ for path in open(%(list)r).read().split('\n'):
                 bad += 1
                 print('differs:', path, 'pf', pf, 'quirks', q,
                       '\n  device  ', str(a)[:160], '\n  portable', str(b)[:160])
-# blit: random pictures and colours, both resolutions, quiet and buzzing
+# blit: random pictures and colors, both resolutions, quiet and buzzing
 seed = 99
 def rnd():
     global seed

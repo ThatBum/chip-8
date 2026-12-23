@@ -3,7 +3,7 @@
 from array import array
 
 buf = bytearray(32768)
-Q, Z = 0x1234, 0xBEEF       # quiet and buzz marker colours
+Q, Z = 0x1234, 0xBEEF       # quiet and buzz marker colors
 
 
 def bars():
@@ -14,7 +14,7 @@ def bars():
 
 
 def run(pf, code, frames, ipf=20):
-    """Returns (frames with ST > 0, frames with the buzz colour on screen)."""
+    """Returns (frames with ST > 0, frames with the buzz color on screen)."""
     core.reset(pf, bytes(code), 1)
     core.PAL[4], core.PAL[5] = Q, Z
     sounding = buzzing = 0
@@ -24,7 +24,7 @@ def run(pf, code, frames, ipf=20):
         # Octo checks ST after its own end-of-frame tick. This core ticks at the start
         # of the next frame, so the same moment is "ST above 1" here. Sounds of two ticks
         # or less never light the bars.
-        assert bars() == (Z if core.buzzing() else Q), 'bar colour does not follow buzzing()'
+        assert bars() == (Z if core.buzzing() else Q), 'bar color does not follow buzzing()'
         assert core.buzzing() == (core.R[4] > 1 and core.R[17] != 0)
         sounding += core.R[4] > 0
         buzzing += bars() == Z
@@ -86,7 +86,7 @@ for pf in (0, 1, 2):
     assert palette({}, pf) == defaults
     want = full if pf == 2 else full[:2] + defaults[2:4] + full[4:]
     assert palette({'colors': colors}, pf) == want
-    # any single colour can be given on its own
+    # any single color can be given on its own
     for i, name in enumerate(names):
         want = list(defaults)
         if pf == 2 or i not in (2, 3):
@@ -97,7 +97,7 @@ for pf in (0, 1, 2):
     assert palette({'colors': bad}, pf) == defaults
     assert palette({'colors': {'fill3': '#00FF00'}}, pf) == defaults
     assert palette({'colors': six}, pf) == defaults
-# set_palette returns the config's colours only when it gave a valid one (for the menu's palette list)
+# set_palette returns the config's colors only when it gave a valid one (for the menu's palette list)
 assert set_palette({}, 2) is None
 assert set_palette({'colors': {'fill3': '#00FF00'}}, 2) is None
 assert set_palette({'colors': {'foreground2': '#00FF00'}}, 0) is None     # ignored outside XO-CHIP

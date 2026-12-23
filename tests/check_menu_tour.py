@@ -25,8 +25,8 @@ def shot(name):
     return [d[i] | d[i + 1] << 8 for i in range(0, len(d), 2)]
 
 
-def count(px, colour, x0, y0, x1, y1):
-    return sum(px[y * 128 + x] == colour for y in range(y0, y1) for x in range(x0, x1))
+def count(px, color, x0, y0, x1, y1):
+    return sum(px[y * 128 + x] == color for y in range(y0, y1) for x in range(x0, x1))
 
 
 def background(px):
@@ -51,7 +51,7 @@ assert is_menu(t, 0, CONFIG_BG) and t[14 * 128:24 * 128] != s[14 * 128:24 * 128]
 assert t[24 * 128:] == s[24 * 128:], 'and nothing else: the game is paused'
 assert is_menu(shot('04_palette_row'), 1, CONFIG_BG)
 s = shot('05_palette_bar')
-assert background(s) == rgb565(CLASSIC_BG), 'RIGHT moves from the config colours to Octo Classic, not dimmed'
+assert background(s) == rgb565(CLASSIC_BG), 'RIGHT moves from the config colors to Octo Classic, not dimmed'
 assert not any(s[:32 * 128]) and not any(s[96 * 128:105 * 128]), 'the borders show borderquiet'
 assert count(s, WHITE, 0, 105, 3, 117) == 36, 'the bar'
 assert is_menu(shot('06_menu_again'), 1, CLASSIC_BG), 'MENU brings the menu back'
@@ -61,7 +61,7 @@ assert background(s) == rgb565(CLASSIC_BG) and count(s, WHITE, 80, 0, 128, 29) >
 assert not any(s[96 * 128:]), 'no graph yet'
 s = shot('09_full')
 for c in LINES:
-    assert count(s, c, 80, 0, 128, 29) > 20 and count(s, c, 0, 96, 128, 128) > 20, 'text and line in the same colour'
+    assert count(s, c, 80, 0, 128, 29) > 20 and count(s, c, 0, 96, 128, 128) > 20, 'text and line in the same color'
 assert count(s, LINES[0], 0, 97, 128, 98) > 100, '60 FPS is along the top'
 assert is_menu(shot('10_quit_row'), 4, CLASSIC_BG), 'UP goes around to Quit'
 s = shot('11_picker')
