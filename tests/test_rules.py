@@ -82,7 +82,7 @@ for pf in (1, 2):
 core.reset(0, bytes([0x60, 7, 0xF0, 0x75, 0x12, 0x04]), 1)
 assert core.frame(0, 4) & 2 == 0 and not any(core.FLAGS), 'CHIP-8 has no FX75'
 
-# Perf counter registers (Fn mode IDLE): R[18] sums idle instructions, R[19] says the game kept time
+# Perf counter registers (IDLE): R[18] sums idle instructions, R[19] says the game kept time
 SPARE, PACE = 18, 19
 for pf in (0, 1, 2):
     # busy loop: never idle, unpaced (N/A IDLE)

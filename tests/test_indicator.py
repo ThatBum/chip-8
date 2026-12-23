@@ -97,7 +97,7 @@ for pf in (0, 1, 2):
     assert palette({'colors': bad}, pf) == defaults
     assert palette({'colors': {'fill3': '#00FF00'}}, pf) == defaults
     assert palette({'colors': six}, pf) == defaults
-# set_palette returns the config's colours only when it gave a valid one (for the Fn mode palette list)
+# set_palette returns the config's colours only when it gave a valid one (for the menu's palette list)
 assert set_palette({}, 2) is None
 assert set_palette({'colors': {'fill3': '#00FF00'}}, 2) is None
 assert set_palette({'colors': {'foreground2': '#00FF00'}}, 0) is None     # ignored outside XO-CHIP

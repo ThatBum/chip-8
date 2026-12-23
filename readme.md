@@ -175,13 +175,20 @@ In the picker and on the details page A selects, B toggles a favorite and MENU g
 `pad()` reads GPIO_IN directly (`0xD0000000`), with the pin table in `_PINS`. Config `keys` map buttons to keypad keys. If
 `keys` is given, only the listed buttons do anything.
 
-In a game MENU never reaches the program. Held for a second (`_HOLD`) it returns to the list, with a bar filling the
-bottom border; a shorter press toggles Fn mode ("Fn" top left), in which no button reaches the game and A toggles the
-performance overlay (FPS, CPU, IDLE; see the comment above `perf_draw()`), UP/DOWN step the tickrate up/down along
-`_LADDER` and RIGHT/LEFT cycle the config's colours and Octo's six presets (`PALETTES`), the last two for testing and
-never saved. B turns vibration on or off, also never saved. A config's `palette` names a preset (`palette_of()`), else Octo Classic; its `colors` override that
-preset one colour at a time (`start_palette()`), and that mix comes first in the RIGHT/LEFT list, before the six presets as they are. IDLE comes from `R[_SPARE]`, which `run()` fills
-at no per-instruction cost. The simulator's letterbox check looks only at the border rows no overlay uses (29-31 and 96-109), so the Fn tour (`tests/sim/tour_fn.txt`) can run with it on.
+In a game MENU never reaches the program: it pauses the game and opens the menu (`menu()`), drawn over the picture at a
+quarter of its brightness (the picture is repainted with darkened palette entries, so it costs nothing extra). UP/DOWN pick
+a row and LEFT/RIGHT change it: the tickrate along `_LADDER`, the palette, the performance counter and vibration. A only
+picks Quit, and MENU resumes. Changing the palette shrinks the menu to a bar in the bottom border, still paused, so the
+colours show as they are; MENU brings the menu back. Nothing set there is ever saved. The palettes are the config's colours
+first, then Octo's six presets (`PALETTES`). A config's `palette` names a preset (`palette_of()`), else Octo Classic; its
+`colors` override that preset one colour at a time (`start_palette()`), and that mix is the first slot.
+
+The performance counter (see the comment above `_PERF`) is off, text (FPS, CPU, IDLE) or full, which adds `graph()`: the
+last 64 samples, one every 5 frames, in the bottom border. IDLE comes from `R[_SPARE]`, which `run()` fills at no
+per-instruction cost. The time spent drawing the counter is left out of its CPU figure. `graph()` takes about 1% of a frame
+(6.6% if every line zigzags over its full height): instruction counts of its ARM code in an emulator, not measured on a
+device. It also makes a still picture repaint 12 times a second. The simulator's letterbox check knows which border rows
+the counter draws on.
 
 ## Verification record
 Against Octo (see `tools/octo_diff`), with each game on the platform, quirk overrides and font that `settings.txt` and the rules in

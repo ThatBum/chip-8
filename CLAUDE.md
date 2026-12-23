@@ -23,20 +23,21 @@ Arcade; later work is small features and config/readme changes.
   the module), so `main.py` is the single line `import c8app`. The tests load it under the name `c8test`,
   which doesn't start it, and call `main()` or their own code.
 - Menus: A selects, B toggles a favorite, MENU goes back/quits (ThumbyOne's convention, the owner's choice).
-- Fn mode (in `c8app.py`): in a game, MENU held 1 s (`_HOLD`) quits to the list; a short press toggles Fn
-  mode ("Fn" top left), where no button reaches the game. In Fn mode: A = perf overlay (FPS, CPU, IDLE;
-  see the comment above `perf_draw()`), D-pad UP/DOWN = tickrate along `_LADDER` (about x1.5 steps),
-  RIGHT/LEFT = cycle palettes (the config's colours first, then Octo's six `PALETTES`), B = vibration on/off. L/R
-  are unused. Tickrate, palette and vibration changes are **never saved**. The firmware itself kills any app
-  after MENU is held 5 s, which is why quitting is a 1 s hold.
+- In-game menu (`menu()` in `c8app.py`; it replaced Fn mode, the owner's design): MENU pauses the game and opens it over the
+  dimmed picture. Rows: Tickrate (`_LADDER`, about x1.5 steps), Palette (the config's colours first, then Octo's six
+  `PALETTES`), Perf counter (Off/Text/Full), Vibration, Quit. D-pad picks and changes, A only picks Quit, MENU resumes.
+  Changing the palette shrinks the menu to a bar in the border, still paused; MENU goes back. **Nothing is ever saved**:
+  the owner considered saving to the config from the menu and rejected it (permanent settings belong in the config
+  files), so don't propose it again. Full adds a graph of FPS (red), CPU (green) and IDLE (blue) over about 5 seconds.
+  The firmware itself kills any app after MENU is held 5 s.
 - IDLE comes from core register `R[_SPARE]`; `R[_PACE]` records how the game kept time, which picks the
   label (`IDLE`, `SYNC` when the vblank quirk locks it to 60 Hz, `N/A` when the game is unpaced).
 - Config `palette` names a preset (`palette_of()`, `start_palette()`), else Octo Classic; config `colors`
-  override it one by one. That mix gets its own first slot in the Fn palette list; the six presets stay as they are.
+  override it one by one. That mix gets its own first slot in the menu's palette list; the six presets stay as they are.
 - Config `vibration` (true/false, default false) runs the motor while the bars show `bordersound`; a sound of up
   to 10 ticks is one 2-frame tap, a longer one a tap every 4 frames (`_SHORT`, `_TAP`, `_BEAT`, strength `_POWER`, in
   `c8app.py`; readme.md "Vibration"). The owner tuned this on the device: short beeps should feel like a phone keyboard's
-  key press, long ones pulse. L/R in Fn mode are kept free on purpose, so no tuning keys for it.
+  key press, long ones pulse. It has no tuning keys, on purpose.
 - `tools/simbuild.py` rewrites the source into plain Python for the Thumby Color **web simulator** (no viper,
   buttons via `engine_io`, no sound). Output is committed in `simbuild/`. The device build does not run in
   the simulator and the simulator copy is not the device build.
@@ -59,9 +60,9 @@ python3 tools/build.py      # dist/CHIP-8/, dist/CHIP-8.zip, dist/chip8-thumby-s
 - `romlist` runs at `C8_HEAP=480k`. It was 450k; it rose because the desktop simulator compiles
   `c8app.py` from source, which needs more heap than loading the device `.mpy`. It is not a device figure:
   the real device had about 158 KB free with all 335 ROMs loaded.
-- The simulator's letterbox check (`tests/sim/sim.py`) only looks at rows 29-31 and 96-109, the border rows
-  no overlay draws on, so Fn mode can be scripted: `tests/sim/tour_fn.txt` (step `fntour`) does, and
-  `tests/check_fn_tour.py` checks its screenshots.
+- The simulator's letterbox check (`tests/sim/sim.py`) looks at every border row the performance counter does not draw on.
+  `tests/test_menu.py` (step `menu`) checks what the menu does; `tests/sim/tour_menu.txt` (step `menutour`) how it looks,
+  with `tests/check_menu_tour.py` checking its screenshots.
 - `tests/test_files.py` (step `files`) checks readme.txt and settings.txt stay CRLF/ASCII/no tabs, that
   settings.txt's quirk and font tables use names the app knows, and that every sample config is valid.
   Run it on the owner's hand-edited files before committing them.

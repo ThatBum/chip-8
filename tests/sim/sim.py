@@ -58,10 +58,11 @@ def game_sleep(us):
     core = sys.modules['c8core']
     on = core.buzzing()         # what the bars should show
     c = core.PAL[5] if on else core.PAL[4]
-    # Only the letterbox rows no overlay uses: Fn mode draws its label (rows 0-10), the perf counter
-    # (rows 0-28) and messages (rows 110-120) over the bars, and the quit bar covers rows 121-127.
+    # The performance counter draws over the bars: its text in rows 0-28 and its graph in rows 96-127
+    perf = g['_perf']
+    rows = tuple(range(29 if perf else 0, 32)) + (() if perf == 2 else tuple(range(96, 128)))
     bar = bytes((c & 255, c >> 8)) * 128
-    for y in (29, 30, 31) + tuple(range(96, 110)):
+    for y in rows:
         assert front[0][y * 256:y * 256 + 256] == bar, 'letterbox out of step with ST (row %d)' % y
     indicator[on] += 1
     advance(us)

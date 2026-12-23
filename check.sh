@@ -20,7 +20,8 @@
 #   vibration   the vibration motor follows the sound indicator, and is off after a game (tests/test_vibration.py)
 #   favorites   favorites list: order, saving, pruning                             (tests/test_favorites.py)
 #   favtour     favorites on screen, checked from screenshots                      (tests/sim/tour_favs.txt)
-#   fntour      Fn mode: label, perf counter, palette, tickrate, hold to quit      (tests/sim/tour_fn.txt)
+#   menu        in-game menu: pausing, what each row changes, the graph            (tests/test_menu.py)
+#   menutour    in-game menu and performance counter on screen, from screenshots   (tests/sim/tour_menu.txt)
 #   files       readme/settings format and names, sample configs                   (tests/test_files.py)
 #   fonts       the four fonts: memory contents and Fx29/Fx30 (tests/test_fonts.py)
 #   quirks      each of the seven quirk flags, both states, all three instruction sets (tests/test_quirks.py)
@@ -31,7 +32,7 @@
 #   portable    the web simulator's plain Python core against the device core      (tests/test_portable.py)
 cd "$(dirname "$0")"
 MPY=${MPY:-micropython}
-STEPS=${*:-vipercheck build files suite indicator vibration favorites favtour fntour config rules quirks fonts romlist tour portable}
+STEPS=${*:-vipercheck build files suite indicator vibration favorites favtour menu menutour config rules quirks fonts romlist tour portable}
 WORK=$(mktemp -d -t c8check-XXXXXX)
 failed=()
 
@@ -59,8 +60,10 @@ for step in $STEPS; do
                     grep -q 'favorites checks passed' "$WORK/o.txt" ;;
         favtour)    install_dir && sim "$WORK/inst" tests/sim/tour_favs.txt "$WORK/out" >/dev/null &&
                     python3 tests/check_favs_tour.py "$WORK/out" ;;
-        fntour)     install_dir && sim "$WORK/inst" tests/sim/tour_fn.txt "$WORK/out" >/dev/null &&
-                    python3 tests/check_fn_tour.py "$WORK/out" ;;
+        menu)       install_dir && sim "$WORK/inst" tests/test_menu.py "$WORK/out" | tee "$WORK/o.txt" &&
+                    grep -q 'menu checks passed' "$WORK/o.txt" ;;
+        menutour)   install_dir && sim "$WORK/inst" tests/sim/tour_menu.txt "$WORK/out" >/dev/null &&
+                    python3 tests/check_menu_tour.py "$WORK/out" ;;
         files)      python3 tests/test_files.py src ;;
         config) install_dir && sim "$WORK/inst" tests/test_config.py "$WORK/out" | tee "$WORK/o.txt" &&
                     grep -q 'config checks passed' "$WORK/o.txt" ;;

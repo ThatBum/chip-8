@@ -71,7 +71,7 @@ for bad in (0, -5, 'fast', None, [3]):
     assert tickrate_of({'tickrate': bad}, SC) == 30, bad
 
 # palette: a preset by name (any case, spaces optional); "colors" override it one by one, and the
-# mix gets its own first slot in the Fn list, before the six presets (left unchanged)
+# mix gets its own first slot in the menu's list, before the six presets (left unchanged)
 assert [palette_of({'palette': t}) for t in ('octoclassic', 'lcd', 'hotdog', 'gray', 'cga0', 'cga1')] == [0, 1, 2, 3, 4, 5]
 assert palette_of({'palette': 'Hot Dog'}) == 2 and palette_of({'palette': 'CGA1'}) == 5
 for bad in ('nonsense', 'cga', '', 3, None, True, ['lcd']):
@@ -106,7 +106,7 @@ for pf in (0, 1, 2):
         assert pals is PALETTES and i == 1 and list(core.PAL) == [rgb(v) for v in PALETTES[1][1]]
     pals, i = start_palette(dict(own, palette='bogus'), pf)
     assert len(pals) == 7 and i == 0 and core.PAL[0] == rgb(0x112233)
-# Fn mode tickrate steps: along the ladder, from any value, and never past either end
+# Menu tickrate steps: along the ladder, from any value, and never past either end
 assert tick_step(15, True) == 20 and tick_step(15, False) == 10
 assert tick_step(25, True) == 30 and tick_step(25, False) == 20, 'a config value between steps goes to the next step'
 assert tick_step(1, False) == 1 and tick_step(100000, True) == 100000
