@@ -28,7 +28,7 @@ def make(name, title, size=2):
     with open(ROMS + '/' + name, 'wb') as f:
         f.write(b'\x00\xe0' * (size // 2))
     if title:
-        with open(beside(name, '.json'), 'w') as f:
+        with open(ROMS + '/' + name + '.json', 'w') as f:
             f.write(json.dumps({'title': title}))
 
 

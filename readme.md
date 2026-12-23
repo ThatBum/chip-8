@@ -130,9 +130,10 @@ It is off by default because XO-CHIP music keeps the sound timer running, so tho
 motor is switched off while the menu is open, when a game ends and, in case of an error, when the program does.
 
 ### Config files
-`foo.ch8` is described by `foo.json` (format in `src/readme.txt`); `beside()` makes the name. The sample games' `desc` has the
+`foo.ch8` is described by `foo.ch8.json` (format in `src/readme.txt`). The ROM's extension stays in the name so that `foo.ch8`,
+`foo.sc8` and `foo.xo8` can sit side by side; it has no other meaning (`detect()` never sees it). The sample games' `desc` has the
 authors, the release date (YYYY-MM-DD), what the game is and, last, the controls in Thumby buttons. S-CHIP flag registers are
-saved to `foo.sav`, at most once a second.
+saved to `foo.ch8.sav`, at most once a second.
 
 The colors are those of the preset that `palette` names, else Octo Classic, with the config's `colors` over them one by one
 (`start_palette()`).

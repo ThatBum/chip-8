@@ -22,7 +22,8 @@ Don't propose these again, and don't "fix" them:
 - **In-game menu** (it replaced a set of Fn key combinations): MENU pauses and resumes. A only acts on Quit, though the
   documentation just says "select", to leave room for other rows that do something. Holding MENU does nothing here, but the
   firmware itself kills any app after 5 s. In the palette bar only MENU goes back; leaving it with UP/DOWN was tried and rejected.
-- **Config and save names** drop the ROM's extension: `foo.ch8` has `foo.json` and `foo.sav`. `foo.ch8.json` is not read.
+- **Config and save names** keep the ROM's extension: `foo.ch8` has `foo.ch8.json` and `foo.ch8.sav`, so one name can be used on
+  several platforms (`foo.sc8`, `foo.xo8`). Dropping it (`foo.json`) was tried for a day and reverted; `foo.json` is not read.
 - **Config `colors` override the `palette` preset** one by one, not the other way round.
 - **Vibration** was tuned on the device and has no settings beyond on/off: short beeps feel like a phone keyboard's key press,
   long ones pulse.
@@ -30,7 +31,8 @@ Don't propose these again, and don't "fix" them:
 - **settings.txt sources**: a game's own Octo settings on itch.io win over the CHIP-8 Archive, which wins over the CHIP-8
   Database. Dates come from the Octojam entry. The owner tunes tickrates on the device, often below what a game asks for: not an error.
 - **Sample ROMs**, one per platform: Breakout (CHIP-8 Classic), Glitch Ghost (CHIP-8 Modern), Blinky (S-CHIP Classic), Octopeg
-  (S-CHIP Modern), 3D Viper Maze (XO-CHIP; Red October was too heavy for the simulator).
+  (S-CHIP Modern), 3D Viper Maze (XO-CHIP; Red October was too heavy for the simulator). Their files are named by
+  platform: `.ch8`, `.sc8` or `.xo8`.
 
 ## Working in the code
 
@@ -97,8 +99,8 @@ python3 tools/build.py      # dist/CHIP-8/, dist/CHIP-8.zip, dist/chip8-thumby-s
 
 - Explain each GitHub step plainly (where to click, what a merge does).
 - The owner writes `readme.txt`, `settings.txt`, `arcade_description.txt` and the config files by hand. Proofread them and
-  point out issues; don't rewrite their voice. `readme.txt` sections are numbered ("------6. PERF COUNTER------") and listed under
-  "0. CONTENTS"; cross-references use the number ("See 5. PLATFORMS"), so check both when a section is added or renamed.
+  point out issues; don't rewrite their voice. `readme.txt` sections are numbered ("------06. PERF COUNTER------") and listed under
+  "00. CONTENTS"; cross-references use the number ("See 05. PLATFORMS"), so check both when a section is added or renamed.
 - The owner batches changes and says when to build. Don't rebuild or release unprompted.
 - Keep the owner's real name and email out of everything public: no "Requested by" line or name in any PR body, license and
   Arcade author are "ThatBum", commits go out under the agent's noreply identity.
