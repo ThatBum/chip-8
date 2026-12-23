@@ -614,7 +614,7 @@ _HELP = ('Instructions per frame. Raise it if the game drags, lower it if it run
          'Select from 6 preset palettes and the config colors, if present.',
          'Shows FPS, CPU and IDLE while you play. Full adds a graph of the last 5 seconds.',
          'Rumble with the sound.',
-         'Back to the game list.')
+         'Back to the library.')
 
 
 def tick_step(t, up):

@@ -11,28 +11,27 @@ CHIP-8 / S-CHIP / XO-CHIP for Thumby Color
 Put ROMs in the roms folder. Accepts .ch8 .sc8 .xo8 and .c8.
 
 ------2. USER INTERFACE------
-Game list   A select
-            MENU back/quit
-            D-pad up/down scroll
-            B favorite/unfavorite
+Games are sorted in the library alphabetically. Favorited games always
+appear at the top of the list and are sorted separately.
 
-Ingame      Short press MENU toggle Fn mode
-            Long press MENU return to list
+  Button    |Library        |Ingame |Pause Menu
+  ----------|---------------|-------|------------
+  D-pad u/d |scroll         |game   |scroll
+  D-pad l/r |skip 10        |game   |change value
+  A         |select/launch  |game   |select
+  B         |fav/unfav      |game   |-
+  L/R       |-              |game   |-
+  MENU      |back/quit      |pause  |back/resume
 
-Fn Mode     D-pad up/down increase/decrease tickrate
-            D-pad left/right cycle palette
-            A toggle performance counter
-            B toggle vibration
-            All settings applied to current session only
-            Toggle Fn mode again to return to game
+All pause menu settings apply to current session only.
 
 ------3. CONFIG FILES------
-One file for each ROM: foo.ch8.json applies to foo.ch8. Every value (and
-the config file itself) is optional.
+One file for each ROM: foo.json applies to foo.ch8. Every value (and the
+config file itself) is optional.
 See 9. REFERENCE for a sample config file.
 
 ------4. CONFIG FILE VALUES------
-title     Name in the list. Default: file name.
+title     Name in the library. Default: file name.
 
 platform  Auto, CHIP-8 Classic, CHIP-8 Modern, S-CHIP Classic, S-CHIP
           Modern or XO-CHIP.
@@ -122,7 +121,7 @@ font      Which system font to use. Accepts octo, vip, hp48 or fish.
   XO-CHIP         |1000     |octo |none
 
 ------6. PERF COUNTER------
-In Fn mode, A toggles the performance counter. This is useful for
+Set the performance counter mode from the pause menu. This is useful for
 dialing in a tickrate for a given game.
 
 FPS   Frames per second. Below 60, the RP2350 is maxed out.
@@ -137,12 +136,16 @@ IDLE  How long the game waits on the delay timer or a key, in
         N/A      The game never waits, so tickrate is its
                  speed. Set it to taste.
 
+Setting perf counter to Text shows these values in the upper right
+corner. Setting perf counter to Full graphs performance history over 5
+seconds along the bottom of the screen.
+
 Use gameplay to test tickrate. Title screens or the game waiting on user
 input will not be accurate.
 
 ------7. SAVES------
 Data that an S-CHIP or XO-CHIP game stores in the flag registers is kept
-in roms/foo.ch8.sav. Delete that file to clear it.
+in roms/foo.sav. Delete that file to clear it.
 
 Favorites are kept in c8app.sav. Invalid or missing ROMs are removed.
 
