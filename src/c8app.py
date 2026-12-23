@@ -197,9 +197,14 @@ def legend(left, right, mid=''):
 
 
 # ---------------------------------------------------------------- config
+def beside(name, ext):
+    """The path of a ROM's config or save: foo.ch8 has foo.json and foo.sav."""
+    return ROMS + '/' + name[:name.rfind('.')] + ext
+
+
 def config(name):
     try:
-        with open(ROMS + '/' + name + '.json') as f:
+        with open(beside(name, '.json')) as f:
             c = json.loads(f.read().lstrip('﻿'))
         if isinstance(c, dict):
             return c
@@ -817,7 +822,7 @@ def play(name, game, sound):
     pals, pal_i = start_palette(cfg, pf)
     table = key_table(cfg)
     tickrate = tickrate_of(cfg, plat)
-    path = ROMS + '/' + name + '.sav'
+    path = beside(name, '.sav')
     try:
         with open(path, 'rb') as f:
             data = f.read(16)

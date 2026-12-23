@@ -32,6 +32,8 @@ Arcade; later work is small features and config/readme changes.
   The firmware itself kills any app after MENU is held 5 s.
 - IDLE comes from core register `R[_SPARE]`; `R[_PACE]` records how the game kept time, which picks the
   label (`IDLE`, `SYNC` when the vblank quirk locks it to 60 Hz, `N/A` when the game is unpaced).
+- A ROM's config and save drop its extension: `foo.ch8` has `foo.json` and `foo.sav` (`beside()`). Until 2026-12-23 they were
+  `foo.ch8.json` and `foo.ch8.sav`; the old names are not read, on purpose (nothing had been released yet).
 - Config `palette` names a preset (`palette_of()`, `start_palette()`), else Octo Classic; config `colors`
   override it one by one. That mix gets its own first slot in the menu's palette list; the six presets stay as they are.
 - Config `vibration` (true/false, default false) runs the motor while the bars show `bordersound`; a sound of up

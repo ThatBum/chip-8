@@ -133,9 +133,9 @@ Track XO) would vibrate without a break. The motor is switched off when a game e
 program does. Volume does not affect it. How it feels can only be checked on a device.
 
 ### Config files
-`foo.ch8` is described by `foo.ch8.json` (format in `src/readme.txt`). The details page shows the platform and `desc`.
+`foo.ch8` is described by `foo.json` (format in `src/readme.txt`). The details page shows the platform and `desc`.
 Convention for descriptions (used for the sample ROMs): first line `By <authors>, released <date>`, then the description,
-and the controls last, in Thumby buttons. S-CHIP flag registers are saved to `foo.ch8.sav`, at most once a second.
+and the controls last, in Thumby buttons. S-CHIP flag registers are saved to `foo.sav`, at most once a second.
 
 ### Favorites
 `B` toggles a favorite in the picker and on the details page. They are kept in `c8app.sav` in the program's folder, one

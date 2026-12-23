@@ -131,4 +131,22 @@ assert got == bytes(core.FLAGS) and open(path, 'rb').read() == got
 os.remove(path)
 assert save_flags('./no-such-dir/x.sav', bytes(16)) == bytes(16), 'a failed write returns the old copy'
 core.FLAGS[:] = bytes(16)
+
+# a ROM's config and save have its name with their own extension: "a.b.ch8" goes with a.b.json and a.b.sav
+ROMS = './conftest'
+os.mkdir(ROMS)
+for name, title in (('a.b.json', 'right'), ('a.b.ch8.json', 'old name'), ('a.json', 'other game')):
+    with open(ROMS + '/' + name, 'w') as f:
+        f.write('{"title": "%s"}' % title)
+for name in ('a.b.ch8', 'a.b.CH8', 'a.b.xo8'):
+    assert config(name) == {'title': 'right'}, name
+assert config('b.ch8') == {}
+code = bytes([0x60, 0x2A, 0xF0, 0x75, 0x00, 0xFD])      # saves 42 in the first flag register, then exits
+core.MEM[0x200:0x200 + len(code)] = code
+play('a.b.ch8', (len(code), SM, {}), Sound())
+assert open(ROMS + '/a.b.sav', 'rb').read()[0] == 42
+assert sorted(os.listdir(ROMS)) == ['a.b.ch8.json', 'a.b.json', 'a.b.sav', 'a.json']
+for f in os.listdir(ROMS):
+    os.remove(ROMS + '/' + f)
+os.rmdir(ROMS)
 print('config checks passed')

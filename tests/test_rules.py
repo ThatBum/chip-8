@@ -69,7 +69,7 @@ for name in sorted(os.listdir(roms)):
         b = (binascii.crc32(core.MEM), list(core.R), binascii.crc32(core.FB), bytes(core.V))
         assert a == b, (name, pf)
 
-# FX75 / FX85: the flag registers the app saves to foo.ch8.sav (S-CHIP and XO-CHIP only)
+# FX75 / FX85: the flag registers the app saves to foo.sav (S-CHIP and XO-CHIP only)
 for pf in (1, 2):
     # V0..V2 = 7, 8, 9; F275 (save, raises signal 2); then clear V0..V2 and F285 (load)
     core.reset(pf, bytes([0x60, 7, 0x61, 8, 0x62, 9, 0xF2, 0x75, 0x60, 0, 0x61, 0, 0x62, 0, 0xF2, 0x85, 0x12, 0x10]), 1)
