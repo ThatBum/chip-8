@@ -14,16 +14,16 @@ Put ROMs in the roms folder. Accepts .ch8 .sc8 .xo8 and .c8.
 Games are sorted in the library alphabetically. Favorited games always
 appear at the top of the list and are sorted separately.
 
-  Button    |Library        |Ingame |Pause Menu
-  ----------|---------------|-------|------------
-  D-pad u/d |scroll         |game   |scroll
-  D-pad l/r |skip 10        |game   |change value
-  A         |select/launch  |game   |select
-  B         |fav/unfav      |game   |-
-  L/R       |-              |game   |-
-  MENU      |back/quit      |pause  |back/resume
+  Button    |Library        |In-game  |Pause Menu
+  ----------|---------------|---------|------------
+  D-pad u/d |scroll         |game     |scroll
+  D-pad l/r |skip 10        |game     |change value
+  A         |select/launch  |game     |select
+  B         |fav/unfav      |game     |-
+  L/R       |-              |game     |-
+  MENU      |back/quit      |pause    |back/resume
 
-All pause menu settings apply to current session only.
+All pause menu settings apply to the current session only.
 
 ------3. CONFIG FILES------
 One file for each ROM: foo.json applies to foo.ch8. Every value (and the
@@ -79,7 +79,7 @@ palette   Select from six preset palettes. Accepts octoclassic, lcd,
 colors    "#RRGGBB" values. Give any or all of them. Screen border shows
           bordersound while a sound is playing and borderquiet
           otherwise.
-          If a palette is set, set colors selectively override it.
+          If a palette is set, any colors given here override it.
           CHIP-8 and S-CHIP ignore foreground2 and foreground3.
           Many XO-CHIP games use custom colors; they may look ugly with
           the defaults.
@@ -137,8 +137,8 @@ IDLE  How long the game waits on the delay timer or a key, in
                  speed. Set it to taste.
 
 Setting perf counter to Text shows these values in the upper right
-corner. Setting perf counter to Full graphs performance history over 5
-seconds along the bottom of the screen.
+corner. Setting perf counter to Full also graphs the last 5 seconds
+along the bottom of the screen: FPS in red, CPU in green, IDLE in blue.
 
 Use gameplay to test tickrate. Title screens or the game waiting on user
 input will not be accurate.

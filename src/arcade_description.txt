@@ -12,8 +12,8 @@ one for each platform profile. Drop your own .ch8, .sc8, .xo8 or
 .c8 files into the roms folder.
 
 Each game can have an optional config file to set its title,
-description, platform, speed, palette, colors, quirks, font and
-button mapping. See readme.txt for the format.
+description, platform, speed, palette, colors, vibration, quirks,
+font and button mapping. See readme.txt for the format.
 
 Library Controls:
   - D-pad u/d: scroll
@@ -22,8 +22,9 @@ Library Controls:
   - B: favorite/unfavorite
   - MENU: back/quit
 
-Ingame Controls:
+In-game Controls:
   - MENU: pause
+  - Game keys set per game in its config file
 
 Pause Menu Controls:
   - D-pad u/d: scroll
