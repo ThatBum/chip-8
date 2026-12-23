@@ -69,7 +69,6 @@ roms = SRC + '/roms'
 for f in sorted(os.listdir(roms)):
     if f.endswith('.json'):
         continue
-    f = f[:f.rfind('.')]
     path = roms + '/' + f + '.json'
     if not os.path.exists(path):
         bad.append(f + ': no config')

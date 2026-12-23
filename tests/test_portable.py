@@ -88,7 +88,7 @@ def main():
         roms += open(a[1:]).read().splitlines() if a.startswith('@') else [a]
     if not roms:
         d = os.path.join(ROOT, 'src', 'roms')
-        roms = [os.path.join(d, f) for f in sorted(os.listdir(d)) if f.endswith('.ch8')]
+        roms = [os.path.join(d, f) for f in sorted(os.listdir(d)) if not f.endswith('.json')]
     with tempfile.TemporaryDirectory() as t:
         src = open(os.path.join(ROOT, 'src', 'c8core.py')).read()
         open(os.path.join(t, 'c8core.py'), 'w').write(src)
