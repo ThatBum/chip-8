@@ -127,7 +127,8 @@ eaten in Blinky) feel like a phone's key press; a longer one gives such a tap ev
 pulsing rumble instead of a steady buzz. Each new sound counts, also one that starts before the last has ended, but taps are
 never closer than `_BEAT`. In scripted runs of the Archive games the sounds fall into two groups, 3 to 10 ticks and 15 or more.
 It is off by default because XO-CHIP music keeps the sound timer running, so those games would vibrate without a break. The
-motor is switched off while the menu is open, when a game ends and, in case of an error, when the program does.
+motor is switched off while the menu is open, when a game ends and, in case of an error, when the program does. The one
+exception is turning vibration on in the menu, which gives a single tap as confirmation.
 
 ### Config files
 `foo.ch8` is described by `foo.ch8.json` (format in `src/readme.txt`). The ROM's extension stays in the name so that `foo.ch8`,

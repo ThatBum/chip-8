@@ -1,8 +1,8 @@
 # Vibration checks ("vibration": true in a config). Runs inside the simulator, which has loaded c8app:
 #   python3 tests/run_sim.py <engine repo> <install dir> tests/test_vibration.py <outdir> [micropython]
 # The motor runs only while the bars show bordersound: a tap (_TAP frames) for each sound of up to _SHORT
-# ticks, a tap every _BEAT frames for longer ones. The menu's Vibration row turns it on or off, and it
-# is always off after a game.
+# ticks, a tap every _BEAT frames for longer ones. The menu's Vibration row turns it on or off, with one
+# tap when it goes on, and it is always off after a game.
 import sys
 
 motor = sys.modules['engine_io'].calls      # (us, intensity) of every rumble() call
@@ -111,10 +111,36 @@ def press(cfg, when):
 
 TOGGLE = (_MENU, _DOWN, _DOWN, _DOWN, _RIGHT, _MENU)
 assert press({}, []) == 0 and press(ON, []) == 4
-assert press({}, keys(300, *TOGGLE)) == 3, 'turned on after the first sound'
+assert press({}, keys(300, *TOGGLE)) == 1 + 3, 'turned on after the first sound'
 assert press(ON, keys(300, *TOGGLE)) == 1, 'turned off after the first sound'
-assert press(ON, keys(300, *TOGGLE[:4] + (_LEFT, _RIGHT, _MENU))) == 4, 'off and on again'
+assert press(ON, keys(300, *TOGGLE[:4] + (_LEFT, _RIGHT, _MENU))) == 1 + 4, 'off and on again'
 assert press(ON, []) == 4, 'not remembered from the last game'
+
+# turning it on in the menu gives one tap there and then, as long as a game's; turning it off gives none
+silent = beeps((0, 200))
+
+
+def taps(cfg, *masks):
+    """[(ms since the start, ms on)] for each tap felt in a game that makes no sound."""
+    global began
+    buttons[:] = keys(300, *masks)
+    began = ticks_ms()
+    start = ticks_us()
+    run(silent, cfg)
+    calls = [((t - start) / 1000, v) for t, v in motor]
+    return [(t, calls[i + 1][0] - t) for i, (t, v) in enumerate(calls) if v]
+
+
+for cfg, masks, at in (({}, TOGGLE, (1100,)), (ON, TOGGLE, ()), (ON, TOGGLE[:5] + (_LEFT, _MENU), (1300,)),
+                       ({}, TOGGLE[:5] + (_LEFT, _LEFT, _MENU), (1100, 1500)), ({}, TOGGLE[:4] + (_MENU,), ())):
+    got = taps(cfg, *masks)
+    assert len(got) == len(at), (cfg, masks, got)
+    for (t, ms), want in zip(got, at):
+        assert 0 <= t - want < 60 and 32 <= ms <= 34, (cfg, masks, got)
+# holding the button down is one change, so one tap
+buttons[:] = keys(300, *TOGGLE[:4]) + [(1100, 2500, _RIGHT)] + keys(2700, _MENU)
+began = ticks_ms()
+assert len(run(silent, {})) == 1, motor
 
 # opening the menu in the middle of a sound stops the motor until the game goes on
 buttons[:] = keys(500, _MENU) + keys(5000, _MENU)
