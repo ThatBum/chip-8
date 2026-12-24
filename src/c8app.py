@@ -773,6 +773,10 @@ def menu(title, tickrate, pals, pal_i, vib):
                 _perf = (_perf + step) % 3
             elif sel == 3:
                 vib = not vib
+                if vib:             # one tap, to show what it feels like
+                    engine_io.rumble(_POWER)
+                    sleep_ms(_TAP * 1000 // 60)
+                    engine_io.rumble(0)
         if not bar:
             for i in range(6):          # the dimmed picture: the same one with darker colors
                 core.PAL[i] = core.PAL[i] >> 2 & 0x39E7
